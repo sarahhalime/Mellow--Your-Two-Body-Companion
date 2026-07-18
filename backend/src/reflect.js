@@ -1,6 +1,8 @@
 // Memo reflections: warm 2-sentence response + sentiment in [-1, 1].
-// With ANTHROPIC_API_KEY -> Claude; otherwise (or on any API error) -> keyless heuristic.
+// Provider ladder: Gemini -> Anthropic -> keyless heuristic (any API error
+// falls through to the next rung, loudly logged).
 import { ANTHROPIC_API_KEY, ANTHROPIC_MODEL } from './config.js';
+import { enabled as geminiEnabled, reflectWithGemini } from './integrations/gemini.js';
 import { log } from './log.js';
 
 const POSITIVE_WORDS = [
@@ -67,6 +69,13 @@ async function anthropicReflect(text) {
 /** reflect("memo text") -> { text, sentiment, provider } — never throws. */
 export async function reflect(text) {
   const memo = String(text || '').slice(0, 2000);
+  if (geminiEnabled) {
+    try {
+      return await reflectWithGemini(memo);
+    } catch (err) {
+      log('reflect', `Gemini failed (${err.message}) — trying next provider`);
+    }
+  }
   if (ANTHROPIC_API_KEY) {
     try {
       return await anthropicReflect(memo);

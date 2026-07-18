@@ -1,14 +1,46 @@
-// TODO(sponsor): MongoDB Atlas session sink.
-// Call site when implemented: sessionLog.js → mirror every add() event; the
-// local JSONL file stays the source of truth and the fallback.
+// MongoDB Atlas session mirror — live when MONGODB_URI is set.
+// The local JSONL journal (sessionLog.js) stays the source of truth; Atlas is
+// a best-effort mirror. Any failure logs once and never blocks the demo.
+import { MongoClient } from 'mongodb';
+import { MONGODB_URI } from '../config.js';
 import { log } from '../log.js';
 
-export const enabled = Boolean(process.env.MONGODB_URI);
+export const enabled = Boolean(MONGODB_URI);
 
-export async function mirrorEvent(_event) {
-  // Implement with the official `mongodb` driver (add the dep only when wiring
-  // this): one `sessions` collection, one doc per session, $push events.
-  throw new Error('mongo integration not implemented yet (see integrations/README.md)');
+let col = null;
+let broken = false;
+
+async function collection() {
+  if (!enabled || broken) return null;
+  if (!col) {
+    try {
+      const client = new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 4000 });
+      await client.connect();
+      col = client.db('mellow').collection('sessions');
+      log('mongo', 'connected to Atlas — mirroring session events');
+    } catch (err) {
+      broken = true;
+      log('mongo', `Atlas connect failed (${err.message}) — JSONL only`);
+      return null;
+    }
+  }
+  return col;
 }
 
-if (!enabled) log('mongo', 'no MONGODB_URI — seam dormant (expected)');
+/** Fire-and-forget: one doc per session, events $push-ed as they happen. */
+export async function mirrorEvent(sessionId, event) {
+  const c = await collection();
+  if (!c) return;
+  try {
+    await c.updateOne(
+      { _id: String(sessionId) },
+      { $push: { events: event }, $setOnInsert: { startedAt: Number(sessionId) || sessionId } },
+      { upsert: true }
+    );
+  } catch (err) {
+    if (!broken) {
+      broken = true;
+      log('mongo', `Atlas write failed (${err.message}) — JSONL only`);
+    }
+  }
+}
