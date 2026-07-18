@@ -26,6 +26,10 @@ if [ -f .env ]; then
   pass ".env exists"
   grep -q '^ELEVENLABS_API_KEY=.\+' .env && pass "ElevenLabs key set (real voice)" || warn "no ElevenLabs key → browser speechSynthesis fallback"
   grep -q '^ANTHROPIC_API_KEY=.\+' .env  && pass "Anthropic key set (real reflections)" || warn "no Anthropic key → heuristic reflections"
+  grep -q '^PRESAGE_API_KEY=.\+' .env    && pass "Presage key set (real contactless vitals)" || warn "no Presage key → mock/manual vitals only"
+  if grep -q '^VITALS_PROVIDER=presage' .env; then
+    pass "VITALS_PROVIDER=presage → run hardware/presage-vitals/presage_sender.py alongside the backend"
+  fi
 else
   warn "no .env → all mocks (fine for dev; cp .env.example .env to configure)"
 fi

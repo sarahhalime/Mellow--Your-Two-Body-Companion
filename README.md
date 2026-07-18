@@ -6,7 +6,7 @@ Built at [Hack the 6ix 2026](https://hackthe6ix.com).
 
 ## The demo in one paragraph
 
-You start a session and Mellow settles into a slow amber meditation on your desk. The moment you grab your phone, the QNX-powered Raspberry Pi 5 camera sees it — Mellow peeks, then stares, then **rampages**: red strobe, chaos beeps, servo shaking, the whole desk erupts. You put the phone down and Mellow shifts to recovery mode, its LED heart pulsing with your **live heart rate**. If your BPM stays high, Mellow offers to breathe with you — a voiced 4-in/4-out breathing coach with a blue fading glow — until your heart rate drops. Then it asks how you're feeling, and turns your memo into a reflection.
+You start a session and Mellow settles into a slow amber meditation on your desk. The moment you grab your phone, the QNX-powered Raspberry Pi 5 camera sees it — Mellow peeks, then stares, then **rampages**: red strobe, chaos beeps, servo shaking, the whole desk erupts. You put the phone down and Mellow shifts to recovery mode, its LED heart pulsing with your **actual, contactless-measured heart rate** — read straight off your face, in real time, on-device, by [Presage](https://presagetechnologies.com/)'s SmartSpectra SDK running inside the desk-mode Electron shell, no wearable involved. If your BPM (or your Presage-measured breathing rate and HRV) stays high, Mellow offers to breathe with you — a voiced 4-in/4-out breathing coach with a blue fading glow — until your heart rate drops. Then it asks how you're feeling, and turns your memo into a reflection.
 
 ## Architecture
 
@@ -14,19 +14,23 @@ You start a session and Mellow settles into a slow amber meditation on your desk
 flowchart LR
     QNX["QNX Raspberry Pi 5<br/>camera + edge AI"] -- "UDP/WS JSON<br/>{person, phone, conf}" --> BE["Node backend<br/>state machine"]
     MP["MediaPipe fallback<br/>(laptop, same contract)"] -. "UDP/WS JSON" .-> BE
+    PSDK["SmartSpectra SDK<br/>(Electron desk-mode renderer,<br/>on-device, real-time)"] -- "HTTP POST<br/>{bpm, rr, hrv}" --> BE
     BE -- "USB serial<br/>M/P/S/R/B/H&lt;bpm&gt;" --> PICO["Pico body<br/>LED heart · buzzer · servo"]
     BE <-- "/ws/ui" --> FE["React frontend<br/>Mellow's face"]
     BE -.-> EL["ElevenLabs TTS<br/>(optional → browser voice)"]
     BE -.-> AN["Anthropic reflections<br/>(optional → heuristic)"]
 ```
 
+Live vitals only run inside desk mode (`npm run desk`) — that's where the Electron shell (and its camera-capable renderer) exists. The plain browser tab has no such window, so it just shows whatever `VITALS_PROVIDER` is configured (`mock` by default). A parked alternative — Presage's async cloud Physiology REST API via a Python sidecar — lives in `hardware/presage-vitals/` if the on-device path ever needs a fallback; see that folder's README for why it's not the primary path.
+
 Every arrow above is specified in [`docs/CONTRACTS.md`](docs/CONTRACTS.md) — **the law**. When code and contracts disagree, contracts win.
 
 ## Quickstart
 
 **You need:** Node 20+ and npm (that's it for the app). Python 3.11+ only if you
-run the MediaPipe fallback detector; Thonny only on the laptop that flashes the
-Pico. `npm run install:all` pulls everything else, including Electron.
+run the MediaPipe fallback detector or the Presage vitals sender
+(`hardware/presage-vitals/`); Thonny only on the laptop that flashes the Pico.
+`npm run install:all` pulls everything else, including Electron.
 
 ```bash
 git clone <this-repo> && cd HackThe6ix
@@ -69,6 +73,7 @@ Mock modes are explicit and visible in the UI status pills — never silent.
 | `hardware/pico/` | MicroPython body program + first-blink tests | A2 |
 | `hardware/qnx/` | Pi-side detection → JSON sender + setup guide | A1 |
 | `hardware/fallback-mediapipe/` | 3 PM kill-switch: laptop detection, same contract | A1 |
+| `hardware/presage-vitals/` | Real contactless BPM/breathing/HRV from the webcam (Presage Physiology API) | B |
 | `docs/` | contracts, gameplan, hardware guide, demo script, sponsors | all |
 
 ## Docs

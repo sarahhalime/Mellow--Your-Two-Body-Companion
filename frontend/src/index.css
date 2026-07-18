@@ -397,6 +397,24 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ---------- away prompt (Presage face-presence) ---------- */
+
+.away-prompt {
+  position: absolute;
+  bottom: 110px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px 14px 22px;
+  font-size: 14px;
+  color: var(--ink);
+  border-left: 3px solid var(--red);
+  z-index: 20;
+  animation: rise 500ms ease both;
+}
+
 /* ---------- memo panel ---------- */
 
 .memo-panel {
@@ -620,6 +638,11 @@ html.desk-mode body {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
+}
+
+.dash-stats-2 {
+  grid-template-columns: repeat(2, 1fr);
+  margin-top: 9px;
 }
 
 .dash-bpm {

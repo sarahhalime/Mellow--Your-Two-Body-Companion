@@ -1,0 +1,12 @@
+# MELLOW Presage vitals sender.
+#
+# NOTE: deliberately NOT depending on the `presage_technologies` pip package.
+# As of writing, its queue_processing_* methods call a stale /v1/upload-url
+# path that 403s server-side, and versions >=1.2.0 pull in
+# presage-physiology-preprocessing, which pins mediapipe==0.9.1.0 (no Python
+# 3.12 wheel) and, on the one release that resolves, imports a mediapipe API
+# that no longer exists in current mediapipe. presage_sender.py talks to the
+# (confirmed working) v2 REST endpoints directly with `requests` instead.
+opencv-python>=4.9,<5
+python-dotenv>=1.0
+requests>=2.31

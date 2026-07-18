@@ -32,7 +32,7 @@ export default function StatusPills({ connected, data }) {
         value={hw?.mock ? 'MOCK' : hw?.pico ? shortPort || 'connected' : 'offline'}
       />
       <Pill
-        tone={vitals ? 'green' : 'red'}
+        tone={!vitals ? 'red' : vitals.provider === 'presage' && !vitals.online ? 'amber' : 'green'}
         label="vitals"
         value={vitals ? `${vitals.provider} · ${vitals.bpm ?? '—'}` : 'offline'}
       />

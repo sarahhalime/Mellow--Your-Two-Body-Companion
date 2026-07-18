@@ -32,6 +32,12 @@ async function handleMessage(ws, raw) {
       else if (msg.action === 'end') stateMachine.endSession();
       break;
 
+    case 'presence':
+      if (msg.state === 'away' || msg.state === 'present') {
+        stateMachine.setPresence(msg.state === 'away');
+      }
+      break;
+
     case 'override':
       stateMachine.setOverride(msg.state ?? null);
       break;

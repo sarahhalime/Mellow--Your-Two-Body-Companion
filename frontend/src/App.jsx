@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMellowSocket } from './lib/ws.js'
+import { usePresageDeskVitals } from './lib/presageDeskVitals.js'
 import Blob from './components/Blob.jsx'
 import DeskStage from './components/DeskStage.jsx'
 import StatusPills from './components/StatusPills.jsx'
@@ -25,6 +26,9 @@ const STATE_COLORS = {
 
 export default function App() {
   const { connected, data, reflection, send } = useMellowSocket()
+  // no-ops outside the Electron desk-mode window; forwards debounced
+  // face-presence edges to the backend (CONTRACTS.md {type:'presence'}).
+  usePresageDeskVitals((presence) => send({ type: 'presence', state: presence }))
   const state = data?.state ?? 'MEDITATE'
   const bpm = data?.bpm ?? data?.vitals?.bpm ?? null
 
@@ -34,6 +38,10 @@ export default function App() {
   // "breathe with me" prompt: the backend's authoritative `stress` flag
   // (bpm >= 85 held 3s, computed in the state machine) — never re-derived here.
   const breathePrompt = Boolean(data?.stress)
+  // RAMPAGE can be caused by a phone grab OR by walking away (Presage
+  // face-presence) — same reaction, different reason, so the copy should
+  // say which. Backend's authoritative `session.away` flag, not re-derived.
+  const awayRampage = state === 'RAMPAGE' && Boolean(data?.session?.away)
 
   // anchor for the shared 8s breathing clock (blob + guide stay in sync)
   const breatheT0 = useRef(0)
@@ -105,6 +113,12 @@ export default function App() {
           >
             Breathe
           </button>
+        </div>
+      )}
+
+      {awayRampage && (
+        <div className="away-prompt glass">
+          <span>Mellow can&apos;t see you — come back to your desk.</span>
         </div>
       )}
 
