@@ -42,6 +42,8 @@ char state = 'M';
 int bpm = 72;
 unsigned long lastBeat = 0;
 unsigned long lastTelemetry = 0;
+unsigned long lastDistOkAt = 0;   // last time the ToF produced a reading
+unsigned long lastRecoverAt = 0;  // module re-init watchdog
 String line = "";
 char lcdState = 0;               // last state drawn, to avoid I2C spam
 unsigned long lcdDynamicAt = 0;  // last dynamic-line refresh
@@ -158,7 +160,24 @@ void sendTelemetry(unsigned long now) {
   int distCm = -1;
   if (hasDistance && distance.available()) {
     float mm = distance.get();
-    if (mm >= 0) distCm = (int)(mm / 10.0f);
+    if (mm >= 0) {
+      distCm = (int)(mm / 10.0f);
+      lastDistOkAt = now;
+    }
+  }
+
+  // module watchdog: a reseated cable or a stalled ToF must not need a reboot.
+  // Every 10s, re-init anything missing — and the distance sensor if it has
+  // gone quiet for 10s while claiming to be present.
+  if (now - lastRecoverAt > 10000) {
+    lastRecoverAt = now;
+    if (!hasDistance || (now - lastDistOkAt > 10000)) {
+      hasDistance = distance.begin();
+      if (hasDistance) lastDistOkAt = now; // give it a fresh grace window
+    }
+    if (!hasButtons) hasButtons = buttons.begin();
+    if (!hasBuzzer) hasBuzzer = buzzer.begin();
+    if (!hasLight) hasLight = lightSensor.begin();
   }
   int b1 = 0, b2 = 0, b3 = 0;
   if (hasButtons) {
