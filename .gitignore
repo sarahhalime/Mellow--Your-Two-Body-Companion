@@ -1,0 +1,25 @@
+# env & secrets
+.env
+*.pem
+
+# node
+node_modules/
+dist/
+*.log
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ML models (downloaded at setup, see hardware/fallback-mediapipe/README.md)
+*.tflite
+*.task
+
+# session data written by the backend
+data/
+
+# os / editor
+.DS_Store
+.claude/
