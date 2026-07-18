@@ -1,0 +1,13 @@
+{
+  "name": "mellow-desk",
+  "private": true,
+  "version": "0.1.0",
+  "description": "transparent always-on-top shell that lets mellow roam the whole screen",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^43.1.1"
+  }
+}

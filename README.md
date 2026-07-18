@@ -24,6 +24,10 @@ Every arrow above is specified in [`docs/CONTRACTS.md`](docs/CONTRACTS.md) — *
 
 ## Quickstart
 
+**You need:** Node 20+ and npm (that's it for the app). Python 3.11+ only if you
+run the MediaPipe fallback detector; Thonny only on the laptop that flashes the
+Pico. `npm run install:all` pulls everything else, including Electron.
+
 ```bash
 git clone <this-repo> && cd HackThe6ix
 npm run install:all
@@ -31,6 +35,20 @@ cp .env.example .env    # optional — everything runs with ZERO keys
 npm run dev
 # open http://localhost:5173
 ```
+
+## Desk mode — she roams your whole screen
+
+The same frontend also runs inside a transparent, always-on-top Electron shell:
+no browser chrome, no background — just Mellow wandering over whatever you're
+working on, going feral when you grab your phone. Clicks pass through her window
+everywhere except the blob itself (click her to pet her).
+
+```bash
+npm run dev     # keep the servers running
+npm run desk    # in a second terminal — summons her onto your desktop
+```
+
+Quit with `Ctrl-C` in that terminal. Details + troubleshooting: [`desktop/README.md`](desktop/README.md).
 
 **No hardware?** Rehearse the whole golden path on one laptop:
 
@@ -47,6 +65,7 @@ Mock modes are explicit and visible in the UI status pills — never silent.
 |---|---|---|
 | `backend/` | Node state machine, Pico serial, sensor ingest, vitals, TTS, reflections | B |
 | `frontend/` | Vite + React — Mellow the blob, status pills, control dock, soundboard | B |
+| `desktop/` | Electron shell: transparent overlay so Mellow roams the whole screen | B |
 | `hardware/pico/` | MicroPython body program + first-blink tests | A2 |
 | `hardware/qnx/` | Pi-side detection → JSON sender + setup guide | A1 |
 | `hardware/fallback-mediapipe/` | 3 PM kill-switch: laptop detection, same contract | A1 |

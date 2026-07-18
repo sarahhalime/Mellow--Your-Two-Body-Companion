@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMellowSocket } from './lib/ws.js'
 import Blob from './components/Blob.jsx'
+import DeskStage from './components/DeskStage.jsx'
 import StatusPills from './components/StatusPills.jsx'
 import Dock from './components/Dock.jsx'
 import BreathingGuide from './components/BreathingGuide.jsx'
 import MemoPanel from './components/MemoPanel.jsx'
 import Soundboard from './components/Soundboard.jsx'
+
+// Desk mode: the same app inside the transparent Electron overlay —
+// no chrome, no background, just Mellow roaming the screen.
+const IS_DESK = new URLSearchParams(window.location.search).has('desktop')
 
 // Page-wide tint color per state (blob has its own smooth color engine).
 const STATE_COLORS = {
@@ -41,6 +46,11 @@ export default function App() {
     prevState.current = state
   }, [state])
 
+  // desk mode: page + body must be transparent for the Electron overlay
+  useEffect(() => {
+    if (IS_DESK) document.documentElement.classList.add('desk-mode')
+  }, [])
+
   // contract: in HEARTBEAT, bpm ≥ 85 sustained for 3s → "breathe with me" prompt
   useEffect(() => {
     if (state === 'HEARTBEAT' && bpm != null && bpm >= 85) {
@@ -49,6 +59,17 @@ export default function App() {
     }
     setBreathePrompt(false)
   }, [state, bpm])
+
+  if (IS_DESK) {
+    return (
+      <div
+        className="app desk"
+        style={{ '--state-color': STATE_COLORS[state] ?? STATE_COLORS.MEDITATE }}
+      >
+        <DeskStage state={state} bpm={bpm} breatheT0={breatheT0.current} />
+      </div>
+    )
+  }
 
   return (
     <div
