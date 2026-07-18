@@ -26,6 +26,10 @@ class StateMachine extends EventEmitter {
     this.phoneSince = null;   // when the phone became continuously visible
     this.rampageStartedAt = 0;
     this.stressSince = null;
+    // UI/desk preferences, synced to every connected window via the broadcast.
+    // blobSize: 0.5 (small) .. 1 (medium). calmMode: how the desk overlay behaves
+    // while you're focused (MEDITATE) — 'corner' companion or 'hidden' until needed.
+    this.prefs = { blobSize: 1, calmMode: 'corner' };
   }
 
   start() {
@@ -149,6 +153,20 @@ class StateMachine extends EventEmitter {
     this.emit('change');
   }
 
+  setPrefs(partial) {
+    if (!partial || typeof partial !== 'object') return;
+    const next = { ...this.prefs };
+    if (typeof partial.blobSize === 'number' && Number.isFinite(partial.blobSize)) {
+      next.blobSize = Math.min(1, Math.max(0.5, partial.blobSize));
+    }
+    if (partial.calmMode === 'corner' || partial.calmMode === 'hidden') {
+      next.calmMode = partial.calmMode;
+    }
+    this.prefs = next;
+    log('state', `prefs updated -> size ${next.blobSize.toFixed(2)}, calm ${next.calmMode}`);
+    this.emit('change');
+  }
+
   setBreathing(on) {
     this.breathing = on;
     if (on) this.stress = false;
@@ -174,6 +192,8 @@ class StateMachine extends EventEmitter {
       override: this.override,
       // Extra (not in the contract table): lets the UI show "breathe with me".
       stress: this.stress,
+      // Extra: desk/blob preferences, synced across every connected window.
+      prefs: this.prefs,
     };
   }
 }

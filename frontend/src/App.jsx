@@ -8,6 +8,7 @@ import BreathingGuide from './components/BreathingGuide.jsx'
 import MemoPanel from './components/MemoPanel.jsx'
 import Soundboard, { playFAH } from './components/Soundboard.jsx'
 import Dashboard from './components/Dashboard.jsx'
+import Settings from './components/Settings.jsx'
 
 // Desk mode: the same app inside the transparent Electron overlay —
 // no chrome, no background, just Mellow roaming the screen.
@@ -31,6 +32,9 @@ export default function App() {
   const [memoOpen, setMemoOpen] = useState(false)
   const [soundsOpen, setSoundsOpen] = useState(false)
   const [statsOpen, setStatsOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  // Synced preferences (blob size, desk calm behavior) — broadcast from backend.
+  const prefs = data?.prefs ?? { blobSize: 1, calmMode: 'corner' }
   // "breathe with me" prompt: the backend's authoritative `stress` flag
   // (bpm >= 85 held 3s, computed in the state machine) — never re-derived here.
   const breathePrompt = Boolean(data?.stress)
@@ -69,7 +73,13 @@ export default function App() {
         className="app desk"
         style={{ '--state-color': STATE_COLORS[state] ?? STATE_COLORS.MEDITATE }}
       >
-        <DeskStage state={state} bpm={bpm} breatheT0={breatheT0.current} />
+        <DeskStage
+          state={state}
+          bpm={bpm}
+          breatheT0={breatheT0.current}
+          blobSize={prefs.blobSize}
+          calmMode={prefs.calmMode}
+        />
       </div>
     )
   }
@@ -77,7 +87,10 @@ export default function App() {
   return (
     <div
       className={`app ${state === 'RAMPAGE' ? 'shake' : ''}`}
-      style={{ '--state-color': STATE_COLORS[state] ?? STATE_COLORS.MEDITATE }}
+      style={{
+        '--state-color': STATE_COLORS[state] ?? STATE_COLORS.MEDITATE,
+        '--blob-scale': prefs.blobSize,
+      }}
     >
       <div className="ambient-glow" />
       <div className="state-tint" />
@@ -116,6 +129,12 @@ export default function App() {
       />
       <Soundboard open={soundsOpen} onClose={() => setSoundsOpen(false)} />
       <Dashboard open={statsOpen} onClose={() => setStatsOpen(false)} data={data} />
+      <Settings
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        prefs={prefs}
+        send={send}
+      />
 
       <Dock
         state={state}
@@ -124,6 +143,7 @@ export default function App() {
         onToggleMemo={() => setMemoOpen((v) => !v)}
         onToggleSounds={() => setSoundsOpen((v) => !v)}
         onToggleStats={() => setStatsOpen((v) => !v)}
+        onToggleSettings={() => setSettingsOpen((v) => !v)}
       />
     </div>
   )

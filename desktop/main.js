@@ -77,6 +77,25 @@ function startCursorPoller() {
 ipcMain.on('mellow:blob-rect', (_e, rect) => {
   blobRect = rect
 })
+
+// Float to the front when a distraction is happening. While you're focused
+// (MEDITATE), a 'corner' companion stays floating so she remains visible in the
+// corner; only 'hidden' mode sinks her behind your windows (she's faded to 0
+// there anyway). Everything else is engaged/front.
+let onTop = null
+ipcMain.on('mellow:state', (_e, { state, calmMode } = {}) => {
+  if (!win) return
+  const front = state !== 'MEDITATE' || calmMode === 'corner'
+  if (front === onTop) return
+  onTop = front
+  if (front) {
+    win.setAlwaysOnTop(true, 'screen-saver')
+    win.moveTop()
+  } else {
+    win.setAlwaysOnTop(false)
+  }
+})
+
 ipcMain.on('mellow:quit', () => app.quit())
 
 app.whenReady().then(() => {

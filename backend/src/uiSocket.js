@@ -41,6 +41,10 @@ async function handleMessage(ws, raw) {
       else if (msg.action === 'stop') stateMachine.setBreathing(false);
       break;
 
+    case 'prefs':
+      stateMachine.setPrefs(msg.prefs);
+      break;
+
     case 'vitals':
       if (msg.action === 'manual' && typeof msg.bpm === 'number') vitals.setManual(msg.bpm);
       else if (msg.action === 'auto') vitals.setAuto();

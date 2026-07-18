@@ -9,5 +9,10 @@ contextBridge.exposeInMainWorld('mellowDesk', {
   // global cursor position (works even while the window is click-through) —
   // feeds the blob's eye tracking
   onCursor: (cb) => ipcRenderer.on('mellow:cursor', (_e, pos) => cb(pos)),
+  // current creature state + calm preference → main floats the window to the
+  // front when distracted (PEEK/STARE/RAMPAGE/…). While focused (MEDITATE) it
+  // stays floating as a visible corner companion, and only sinks behind your
+  // windows when calmMode is 'hidden'.
+  reportState: (state, calmMode) => ipcRenderer.send('mellow:state', { state, calmMode }),
   quit: () => ipcRenderer.send('mellow:quit'),
 })

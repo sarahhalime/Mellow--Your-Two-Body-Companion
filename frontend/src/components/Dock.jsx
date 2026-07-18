@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 const OVERRIDE_STATES = ['MEDITATE', 'PEEK', 'STARE', 'RAMPAGE', 'HEARTBEAT', 'BREATHE']
 
-export default function Dock({ state, session, send, onToggleMemo, onToggleSounds, onToggleStats }) {
+export default function Dock({ state, session, send, onToggleMemo, onToggleSounds, onToggleStats, onToggleSettings }) {
   const [demoOpen, setDemoOpen] = useState(false)
   const sessionActive = !!session?.active
   const breathing = state === 'BREATHE'
@@ -60,6 +60,10 @@ export default function Dock({ state, session, send, onToggleMemo, onToggleSound
 
         <button className="btn" onClick={onToggleStats}>
           Stats
+        </button>
+
+        <button className="btn" onClick={onToggleSettings}>
+          Settings
         </button>
 
         <button

@@ -191,9 +191,10 @@ body {
 }
 
 .blob-svg {
-  width: min(46vmin, 560px);
-  height: min(46vmin, 560px);
+  width: calc(min(46vmin, 560px) * var(--blob-scale, 1));
+  height: calc(min(46vmin, 560px) * var(--blob-scale, 1));
   overflow: visible;
+  transition: width 300ms ease, height 300ms ease;
 }
 
 .bpm-readout {
@@ -445,6 +446,77 @@ body {
 .memo-input:focus { border-color: color-mix(in srgb, var(--state-color) 55%, transparent); }
 
 .memo-save { align-self: flex-end; }
+
+/* ---------- settings panel ---------- */
+.settings-panel {
+  position: absolute;
+  top: 90px;
+  right: 26px;
+  width: min(330px, calc(100vw - 52px));
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 30;
+  animation: rise 400ms ease both;
+}
+
+.settings-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.settings-hint {
+  font-size: 11px;
+  color: var(--ink-dim);
+  text-transform: lowercase;
+  letter-spacing: 0.04em;
+}
+
+.settings-slider {
+  width: 100%;
+  accent-color: var(--state-color);
+  cursor: pointer;
+}
+
+.settings-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin-top: -6px;
+}
+
+.settings-group-title {
+  margin-top: 8px;
+  border-top: 1px solid var(--glass-border);
+  padding-top: 14px;
+}
+
+.settings-sub {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-dim);
+  margin: -4px 0 2px;
+}
+.settings-sub code {
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.28);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.settings-sub-dim { opacity: 0.8; font-style: italic; }
+
+.settings-choices {
+  display: flex;
+  gap: 8px;
+}
+.settings-choices .btn-tiny { flex: 1; }
 
 .reflection {
   border-left: 2px solid color-mix(in srgb, var(--state-color) 60%, transparent);
