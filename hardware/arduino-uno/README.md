@@ -62,3 +62,34 @@ the port. That single mistake is the #1 integration bug.
 - Both builds are compile-verified (`arduino:avr:uno`): servo off = 23% flash,
   servo on = 26%. Not yet run on a physical board — the first person to flash it
   should do the serial test above.
+
+## Two firmwares — pick the one matching your wiring
+
+| Sketch | Hardware | Flash it |
+|---|---|---|
+| `mellow_body/` | one LED (pin 5) + buzzer (pin 8) | `bash hardware/arduino-uno/flash.sh` |
+| `mellow_traffic/` | **traffic light module** (red 3, yellow 5, green 6) + buzzer (8) + optional vibro (4) | `bash hardware/arduino-uno/flash.sh <port> mellow_traffic` |
+
+Both speak the identical serial contract, so the backend cannot tell them apart.
+
+### Traffic light state mapping
+
+| State | Lamps | Extra |
+|---|---|---|
+| MEDITATE | steady **green** | — |
+| PEEK | green + **yellow** blink | — |
+| STARE | solid **yellow** | low 120 Hz hum every 2 s |
+| RAMPAGE | **red** strobe | 880 Hz chirps + vibro pulses |
+| BREATHE | **green** slow in/out | 4 s each way |
+| HEARTBEAT | **red** lub-dub at live bpm | — |
+
+Lamps are driven with `digitalWrite`, not PWM, on purpose: `tone()` owns Timer2
+and would break PWM on pin 3 (red). Traffic lights are binary anyway, and sharp
+transitions read better than fades from across a room.
+
+Set `VIBRO_ENABLED 1` at the top of the sketch once the vibro module is wired to
+pin 4. `BUZZER_ENABLED 0` if the buzzer isn't attached.
+
+**Not yet run on hardware** — compile-verified only (19% flash). First person to
+flash it: the boot self-test sweeps red → yellow → green + one beep, then rests
+on green. Then `R` in a serial monitor should strobe red.
