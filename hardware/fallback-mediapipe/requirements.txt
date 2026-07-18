@@ -1,0 +1,5 @@
+# MELLOW MediaPipe fallback -- known to work on macOS with Python 3.11 / 3.12.
+# (mediapipe has no wheels for very new Python versions; if pip fails, make the
+# venv with python3.12 or python3.11 explicitly.)
+mediapipe>=0.10.14,<0.11
+opencv-python>=4.9,<5
