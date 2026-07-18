@@ -4,32 +4,31 @@ import { EventEmitter } from 'node:events';
 import { VITALS_PROVIDER, PRESAGE_API_KEY } from './config.js';
 import { log } from './log.js';
 
-const RAMPAGE_AFTERGLOW_MS = 20000; // keep climbing for 20s after a rampage ends
-
 class Vitals extends EventEmitter {
   constructor() {
     super();
     this.provider = VITALS_PROVIDER; // 'mock' | 'manual' | 'presage'
     this.bpm = 72;
     this.state = 'MEDITATE';         // told to us by the state machine
-    this.rampageEndedAt = 0;
   }
 
   /** State machine calls this on every state change so mock vitals can react. */
   setState(state) {
-    if (this.state === 'RAMPAGE' && state !== 'RAMPAGE') {
-      this.rampageEndedAt = Date.now();
-    }
     this.state = state;
   }
 
   /** UI sent {"type":"vitals","action":"manual","bpm":N} — switch to manual. */
   setManual(bpm) {
+    if (!Number.isFinite(bpm)) {
+      log('vitals', `ignored non-numeric manual bpm: ${bpm}`);
+      return;
+    }
     if (this.provider !== 'manual') {
       this.provider = 'manual';
       log('vitals', 'switched to manual provider (UI override)');
     }
-    this.bpm = Math.round(bpm);
+    // clamp to the range the Pico's heartbeat renderer accepts
+    this.bpm = Math.round(Math.max(30, Math.min(220, bpm)));
     this.emit('bpm', { bpm: this.bpm });
   }
 
@@ -72,19 +71,19 @@ class Vitals extends EventEmitter {
   }
 
   mockTick() {
-    const now = Date.now();
-    const stressed =
-      this.state === 'RAMPAGE' || now - this.rampageEndedAt < RAMPAGE_AFTERGLOW_MS;
+    // The golden-path arc: rampage pushes bpm up; HEARTBEAT *holds* it high
+    // (>= 85, so the stress prompt reliably fires) until breathing starts;
+    // BREATHE brings it down ~1 bpm/s (calm < 75 in about two breath cycles);
+    // everything else drifts gently back to baseline — no hard clamp cliffs.
+    const stressed = this.state === 'RAMPAGE' || this.state === 'HEARTBEAT';
 
     let next = this.bpm;
     if (this.state === 'BREATHE') {
-      next += (68 - next) * 0.007 - 0.5;          // decay ~0.5 bpm/s toward 68
+      next += (66 - next) * 0.02 - 0.9;
     } else if (stressed) {
-      next += (92 - next) * 0.15 + (Math.random() - 0.5); // climb toward ~92
+      next += (91 - next) * 0.18 + (Math.random() - 0.5);
     } else {
-      // Smooth random walk pulled toward the 68-76 baseline.
-      next += (72 - next) * 0.05 + (Math.random() - 0.5) * 1.5;
-      next = Math.min(76, Math.max(68, next));
+      next += (72 - next) * 0.04 + (Math.random() - 0.5) * 1.2;
     }
     this.bpm = Math.max(50, Math.min(130, next));
     this.emit('bpm', { bpm: Math.round(this.bpm) });

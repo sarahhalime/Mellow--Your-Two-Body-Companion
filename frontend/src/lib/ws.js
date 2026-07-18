@@ -13,10 +13,12 @@ export function useMellowSocket() {
   const [reflection, setReflection] = useState(null)
   const wsRef = useRef(null)
   const attemptsRef = useRef(0)
-  const closedRef = useRef(false)
 
   useEffect(() => {
-    closedRef.current = false
+    // `closed` is per-effect-instance (NOT a shared ref): under StrictMode's
+    // double mount, the first instance's socket must not resurrect itself after
+    // the second instance resets state — each closure owns its own flag.
+    let closed = false
     let retryTimer = null
 
     function connect() {
@@ -43,7 +45,7 @@ export function useMellowSocket() {
 
       ws.onclose = () => {
         setConnected(false)
-        if (closedRef.current) return
+        if (closed) return
         // exponential-ish backoff: 0.5s, 1s, 2s, 4s, then every 5s
         const delay = Math.min(500 * 2 ** attemptsRef.current, 5000)
         attemptsRef.current += 1
@@ -55,7 +57,7 @@ export function useMellowSocket() {
 
     connect()
     return () => {
-      closedRef.current = true
+      closed = true
       clearTimeout(retryTimer)
       wsRef.current?.close()
     }

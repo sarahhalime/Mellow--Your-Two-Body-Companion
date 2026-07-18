@@ -4,11 +4,24 @@
 
 const queue = []
 let playing = false
+let currentAudio = null
 
 export function speak(text) {
   if (!text) return
   queue.push(text)
   pump()
+}
+
+/** Cut the coach off: drop queued lines and silence the one playing now.
+ *  Called when a breathe session ends so calm lines don't leak into rampage. */
+export function stopSpeaking() {
+  queue.length = 0
+  if ('speechSynthesis' in window) speechSynthesis.cancel()
+  if (currentAudio) {
+    currentAudio.pause()
+    currentAudio.src = ''
+    currentAudio = null
+  }
 }
 
 async function pump() {
@@ -48,12 +61,15 @@ function playBlob(blob) {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(blob)
     const audio = new Audio(url)
+    currentAudio = audio
     const done = () => {
+      if (currentAudio === audio) currentAudio = null
       URL.revokeObjectURL(url)
       resolve()
     }
     audio.onended = done
     audio.onerror = done
+    audio.onpause = done // stopSpeaking() pauses us — resolve so the pump exits
     audio.play().catch(done)
   })
 }

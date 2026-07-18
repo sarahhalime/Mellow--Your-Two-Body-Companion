@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { breatheWave, isInhale } from '../lib/breath.js'
-import { speak } from '../lib/coach.js'
+import { speak, stopSpeaking } from '../lib/coach.js'
 
 // Fullscreen breathing overlay, shown while state === BREATHE.
 // Ring expands 4s / contracts 4s on the same clock the blob uses (breatheT0),
@@ -34,7 +34,10 @@ export default function BreathingGuide({ breatheT0 }) {
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      stopSpeaking() // breathe ended — don't let calm lines leak into what's next
+    }
   }, [breatheT0])
 
   return (

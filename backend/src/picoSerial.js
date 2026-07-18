@@ -16,6 +16,12 @@ let lastStateChar = null;   // dedupe consecutive identical M/P/S/R/B
 let lastBpm = null;         // H resends only when the value changes
 let lastHSentAt = 0;
 
+// The true current pose, independent of the dedupe caches above — this is what
+// gets replayed to the Pico after a reconnect so the body doesn't sit in its
+// boot-default meditate.
+let currentState = null;
+let currentBpm = null;
+
 async function findPicoPath() {
   if (PICO_PORT) return PICO_PORT;
   const ports = await SerialPort.list();
@@ -36,9 +42,23 @@ async function tryConnect() {
     candidate.on('open', () => {
       port = candidate;
       portPath = path;
-      lastStateChar = null; // resend current state after reconnect
+      lastStateChar = null;
       lastBpm = null;
       log('pico', `connected on ${path} @ ${BAUD}`);
+      // replay the current pose so the body snaps to reality immediately
+      try {
+        if (currentState) {
+          port.write(currentState + '\n');
+          lastStateChar = currentState;
+        }
+        if (currentBpm != null) {
+          port.write(`H${currentBpm}\n`);
+          lastBpm = currentBpm;
+          lastHSentAt = Date.now();
+        }
+      } catch (err) {
+        log('pico', `pose replay failed: ${err.message}`);
+      }
     });
     candidate.on('error', (err) => {
       log('pico', `serial error: ${err.message} (retrying every ${RECONNECT_MS / 1000}s)`);
@@ -70,12 +90,15 @@ export function send(cmd) {
   if (cmd[0] === 'H') {
     // Heartbeat: resend only when bpm changes, max 1/second.
     const bpm = cmd.slice(1);
+    currentBpm = bpm; // record desired pose even if this send is rate-limited
     const now = Date.now();
     if (bpm === lastBpm || now - lastHSentAt < H_RATE_LIMIT_MS) return;
     lastBpm = bpm;
     lastHSentAt = now;
     lastStateChar = null; // an H interrupts the last state char sequence
   } else {
+    currentState = cmd;
+    currentBpm = null; // a state char ends heartbeat mode
     if (cmd === lastStateChar) return; // dedupe consecutive identical states
     lastStateChar = cmd;
     lastBpm = null;
