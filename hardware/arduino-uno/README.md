@@ -28,3 +28,9 @@ auto-detect doesn't spot the UNO.
 - Untested-on-hardware as of writing (written as insurance before the board was
   in hand) — the first person to flash it should run the serial test above and
   fix anything weird. It's ~100 lines of plain Arduino C.
+
+## Using the Grove kit's LED/buzzer with the UNO
+
+Same jumper-into-Grove-cable trick as the Pico doc: module SIG → pin 9 (LED) /
+pin 8 (buzzer), VCC → 5V, GND → GND. Grove modules are 3.3–5V tolerant. Check
+the Qualcomm kit's "Port Adapter" first — it may connect Grove cables directly.

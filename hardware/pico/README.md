@@ -109,3 +109,19 @@ with the backend is trivial (it just sends these same letters).
 | A Grove module seems dead | Try another port and update the pin number in the code; try another cable. Modules are keyed, so it's never "plugged in backwards." |
 | Servo jitters / Pico resets | Power draw. Unplug the servo, set `SERVO_ENABLED = False` — execute cut #1 from the cut list. |
 | Everything mysteriously broken at once | Unplug all, replug one at a time. Genuinely the professional move. |
+
+## No Grove shield? The jumper-wire bypass
+
+Our Grove kit is the *Raspberry Pi* version — its modules can't clip onto the
+Pico directly. You don't need the shield: push male jumper wires (Qualcomm kit)
+into the four holes of a Grove cable's connector, then wire module → Pico:
+
+| Grove wire | LED module | Buzzer module |
+|---|---|---|
+| yellow (SIG) | GP16 | GP18 |
+| red (VCC) | 3V3 (pin 36) | 3V3 |
+| black (GND) | any GND | any GND |
+
+`main.py` works unchanged. **If your Pico has no header pins soldered on** (flat
+gold holes only), skip to `hardware/arduino-uno/` — the UNO's female headers
+take jumpers directly, zero soldering.
