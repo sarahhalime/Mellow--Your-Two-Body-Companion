@@ -184,3 +184,8 @@ export default function Soundboard({ open, onClose }) {
     </div>
   )
 }
+
+// RAMPAGE auto-fires FAH (see App.jsx). Exported here so the sound lives with
+// its siblings. Note: WebAudio unlocks on first user gesture — by demo time
+// someone has clicked Start session, so the auto-fire is audible.
+export { playFAH }

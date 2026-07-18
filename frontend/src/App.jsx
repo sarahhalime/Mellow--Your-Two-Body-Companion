@@ -6,7 +6,7 @@ import StatusPills from './components/StatusPills.jsx'
 import Dock from './components/Dock.jsx'
 import BreathingGuide from './components/BreathingGuide.jsx'
 import MemoPanel from './components/MemoPanel.jsx'
-import Soundboard from './components/Soundboard.jsx'
+import Soundboard, { playFAH } from './components/Soundboard.jsx'
 import Dashboard from './components/Dashboard.jsx'
 
 // Desk mode: the same app inside the transparent Electron overlay —
@@ -38,11 +38,20 @@ export default function App() {
   // anchor for the shared 8s breathing clock (blob + guide stay in sync)
   const breatheT0 = useRef(0)
   const prevState = useRef(state)
+  const lastFahAt = useRef(0)
 
   useEffect(() => {
     const prev = prevState.current
     if (state === 'BREATHE' && prev !== 'BREATHE') {
       breatheT0.current = performance.now()
+    }
+    // entering RAMPAGE auto-fires FAH (15s cooldown so flapping can't spam it)
+    if (state === 'RAMPAGE' && prev !== 'RAMPAGE') {
+      const now = Date.now()
+      if (now - lastFahAt.current > 15000) {
+        lastFahAt.current = now
+        playFAH()
+      }
     }
     // a breathe session just ended → auto-open the memo panel once
     if (prev === 'BREATHE' && state === 'MEDITATE') setMemoOpen(true)
