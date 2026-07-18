@@ -1,0 +1,40 @@
+// All tunables in one place. Thresholds come from docs/CONTRACTS.md — if you
+// change one here, update CONTRACTS.md (and every other side) in the same commit.
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+// .env lives at the REPO ROOT, not in backend/.
+const here = dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: resolve(here, '../../.env') });
+
+// ---- ports ----
+export const PORT = Number(process.env.PORT) || 3001;
+export const UDP_PORT = Number(process.env.UDP_PORT) || 5005;
+
+// ---- state machine thresholds (CONTRACTS.md "State machine" section) ----
+export const TICK_MS = 100;             // state machine tick interval
+export const PEEK_MS = 1500;            // phone visible < 1.5s  -> PEEK
+export const STARE_MS = 4000;           // phone visible 1.5-4s  -> STARE, beyond -> RAMPAGE
+export const RAMPAGE_MIN_MS = 3000;     // rampage lasts at least 3s
+export const STRESS_BPM = 85;           // in HEARTBEAT, bpm >= this...
+export const STRESS_HOLD_MS = 3000;     // ...held this long -> "breathe with me" prompt
+export const CALM_BPM = 75;             // in BREATHE, bpm < this -> back to MEDITATE
+export const SENSOR_STALE_MS = 3000;    // no sensor packet for 3s -> sensor offline, state freezes
+
+// ---- hardware ----
+export const MOCK_PICO = !!process.env.MOCK_PICO;
+export const PICO_PORT = process.env.PICO_PORT || '';
+
+// ---- vitals ----
+export const VITALS_PROVIDER = process.env.VITALS_PROVIDER || 'mock'; // mock | manual | presage
+export const PRESAGE_API_KEY = process.env.PRESAGE_API_KEY || '';
+
+// ---- voice (ElevenLabs TTS) ----
+export const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY || '';
+export const ELEVENLABS_VOICE_ID = process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM'; // calm stock voice ("Rachel")
+export const ELEVENLABS_MODEL_ID = process.env.ELEVENLABS_MODEL_ID || 'eleven_turbo_v2_5';
+
+// ---- reflections (Anthropic) ----
+export const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || '';
+export const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5-20251001';
