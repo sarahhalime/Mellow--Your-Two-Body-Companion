@@ -26,6 +26,10 @@
 const int LED_PIN = 5;
 const int BUZZ_PIN = 8;
 const int SERVO_PIN = 9;
+// The UNO's built-in LED mirrors the heart, so you can verify the whole
+// backend -> board chain before a single wire is connected. Not PWM-capable,
+// so it shows the pattern as on/off rather than fades.
+const int BUILTIN_LED = 13;
 
 #if SERVO_ENABLED
 #include <Servo.h>
@@ -37,10 +41,15 @@ int bpm = 72;
 unsigned long lastBeat = 0;
 String line = "";
 
-void setLed(int v) { analogWrite(LED_PIN, constrain(v, 0, 255)); }
+void setLed(int v) {
+  v = constrain(v, 0, 255);
+  analogWrite(LED_PIN, v);
+  digitalWrite(BUILTIN_LED, v > 90 ? HIGH : LOW); // on/off mirror on pin 13
+}
 
 void setup() {
   pinMode(LED_PIN, OUTPUT);
+  pinMode(BUILTIN_LED, OUTPUT);
   pinMode(BUZZ_PIN, OUTPUT);
   Serial.begin(115200);
 #if SERVO_ENABLED
