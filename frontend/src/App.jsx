@@ -29,7 +29,9 @@ export default function App() {
 
   const [memoOpen, setMemoOpen] = useState(false)
   const [soundsOpen, setSoundsOpen] = useState(false)
-  const [breathePrompt, setBreathePrompt] = useState(false)
+  // "breathe with me" prompt: the backend's authoritative `stress` flag
+  // (bpm >= 85 held 3s, computed in the state machine) — never re-derived here.
+  const breathePrompt = Boolean(data?.stress)
 
   // anchor for the shared 8s breathing clock (blob + guide stay in sync)
   const breatheT0 = useRef(0)
@@ -39,7 +41,6 @@ export default function App() {
     const prev = prevState.current
     if (state === 'BREATHE' && prev !== 'BREATHE') {
       breatheT0.current = performance.now()
-      setBreathePrompt(false)
     }
     // a breathe session just ended → auto-open the memo panel once
     if (prev === 'BREATHE' && state === 'MEDITATE') setMemoOpen(true)
@@ -50,15 +51,6 @@ export default function App() {
   useEffect(() => {
     if (IS_DESK) document.documentElement.classList.add('desk-mode')
   }, [])
-
-  // contract: in HEARTBEAT, bpm ≥ 85 sustained for 3s → "breathe with me" prompt
-  useEffect(() => {
-    if (state === 'HEARTBEAT' && bpm != null && bpm >= 85) {
-      const t = setTimeout(() => setBreathePrompt(true), 3000)
-      return () => clearTimeout(t)
-    }
-    setBreathePrompt(false)
-  }, [state, bpm])
 
   if (IS_DESK) {
     return (
