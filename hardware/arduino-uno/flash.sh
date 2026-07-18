@@ -1,11 +1,21 @@
 #!/usr/bin/env bash
 # Flash Mellow's body onto an Arduino UNO. One command, no IDE.
-#   bash hardware/arduino-uno/flash.sh
+#   bash hardware/arduino-uno/flash.sh                        # auto port, mellow_body
+#   bash hardware/arduino-uno/flash.sh /dev/cu.usbserial-110  # explicit port
+#   bash hardware/arduino-uno/flash.sh "" mellow_traffic      # traffic light build
+#   bash hardware/arduino-uno/flash.sh /dev/cu.X mellow_traffic
 # First time only:  brew install arduino-cli && arduino-cli core install arduino:avr
 set -euo pipefail
 cd "$(dirname "$0")"
 
 FQBN=arduino:avr:uno
+SKETCH="${2:-mellow_body}"
+
+[ -d "$SKETCH" ] || {
+  echo "No such sketch: $SKETCH"
+  echo "Available: $(ls -d */ 2>/dev/null | tr -d '/' | tr '\n' ' ')"
+  exit 1
+}
 
 command -v arduino-cli >/dev/null || {
   echo "arduino-cli missing. Install it:"
@@ -14,7 +24,7 @@ command -v arduino-cli >/dev/null || {
 }
 
 echo "== compiling =="
-arduino-cli compile --fqbn "$FQBN" mellow_body
+arduino-cli compile --fqbn "$FQBN" "$SKETCH"
 
 PORT="${1:-$(arduino-cli board list | awk '/arduino:avr:uno|Arduino/ {print $1; exit}')}"
 if [ -z "${PORT:-}" ]; then
@@ -28,7 +38,7 @@ if [ -z "${PORT:-}" ]; then
 fi
 
 echo "== uploading to $PORT =="
-arduino-cli upload --fqbn "$FQBN" --port "$PORT" mellow_body
+arduino-cli upload --fqbn "$FQBN" --port "$PORT" "$SKETCH"
 
 echo
 echo "Done. The board should triple-blink + beep."
