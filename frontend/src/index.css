@@ -542,3 +542,223 @@ html.desk-mode body {
   60% { transform: scale(0.94, 1.08) rotate(3deg); }
   100% { transform: scale(1); }
 }
+
+/* ---------- dashboard (demo failsafe surface) ---------- */
+
+.dashboard {
+  position: absolute;
+  top: 90px;
+  left: 26px;
+  width: min(420px, calc(100vw - 52px));
+  max-height: calc(100vh - 200px);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  z-index: 30;
+  animation: rise 400ms ease both;
+  overflow: hidden;
+}
+
+.dash-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.dash-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.dash-section-title {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--state-color) 70%, var(--ink-dim));
+  transition: color 600ms ease;
+}
+
+.dash-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.dash-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.dash-stat-value {
+  font-size: 17px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dash-stat-label {
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.dash-vitals {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.dash-bpm {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-shadow: 0 0 26px color-mix(in srgb, var(--state-color) 55%, transparent);
+}
+
+.dash-bpm-number {
+  font-size: 46px;
+  font-weight: 100;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-bpm-unit {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.26em;
+  color: var(--ink-dim);
+}
+
+.dash-vitals-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.dash-spark {
+  display: block;
+  opacity: 0.9;
+}
+
+.dash-health-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.dash-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.dash-dot-green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.dash-dot-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.dash-dot-red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+.dash-health-label {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink-dim);
+  width: 52px;
+}
+
+.dash-health-value { color: var(--ink); font-weight: 500; }
+.dash-health-amber { color: var(--amber); }
+.dash-health-red { color: var(--red); }
+
+.dash-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 170px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.dash-empty {
+  font-size: 12px;
+  color: var(--ink-dim);
+  font-style: italic;
+}
+
+.dash-memo {
+  border-left: 2px solid color-mix(in srgb, var(--state-color) 55%, transparent);
+  padding: 2px 0 2px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dash-memo-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--ink) 92%, var(--state-color));
+}
+
+.dash-memo-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dash-memo-kind {
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.sentiment-bar {
+  position: relative;
+  width: 64px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+  flex: none;
+}
+
+.sentiment-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+
+.dash-activity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.dash-activity-states b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dash-time {
+  font-size: 10.5px;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  white-space: nowrap;
+  flex: none;
+}

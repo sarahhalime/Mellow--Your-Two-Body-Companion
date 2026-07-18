@@ -7,6 +7,7 @@ import Dock from './components/Dock.jsx'
 import BreathingGuide from './components/BreathingGuide.jsx'
 import MemoPanel from './components/MemoPanel.jsx'
 import Soundboard from './components/Soundboard.jsx'
+import Dashboard from './components/Dashboard.jsx'
 
 // Desk mode: the same app inside the transparent Electron overlay —
 // no chrome, no background, just Mellow roaming the screen.
@@ -29,6 +30,7 @@ export default function App() {
 
   const [memoOpen, setMemoOpen] = useState(false)
   const [soundsOpen, setSoundsOpen] = useState(false)
+  const [statsOpen, setStatsOpen] = useState(false)
   // "breathe with me" prompt: the backend's authoritative `stress` flag
   // (bpm >= 85 held 3s, computed in the state machine) — never re-derived here.
   const breathePrompt = Boolean(data?.stress)
@@ -104,6 +106,7 @@ export default function App() {
         send={send}
       />
       <Soundboard open={soundsOpen} onClose={() => setSoundsOpen(false)} />
+      <Dashboard open={statsOpen} onClose={() => setStatsOpen(false)} data={data} />
 
       <Dock
         state={state}
@@ -111,6 +114,7 @@ export default function App() {
         send={send}
         onToggleMemo={() => setMemoOpen((v) => !v)}
         onToggleSounds={() => setSoundsOpen((v) => !v)}
+        onToggleStats={() => setStatsOpen((v) => !v)}
       />
     </div>
   )
