@@ -843,3 +843,52 @@ html.desk-mode body {
   margin: 0 2px;
   flex: none;
 }
+
+/* ---------- unified panel drawer ---------- */
+/* Every openable panel docks to the SAME slot on the left. Only one is ever
+   open (App owns a single `panel` value), so they can't overlap or make the
+   layout jump — the dock is the tab bar, this is the drawer. Declared last so
+   it wins over each panel's original placement. */
+.dashboard,
+.history,
+.memo-panel,
+.soundboard,
+.settings-panel,
+.pomo {
+  position: fixed;
+  top: 88px;
+  left: 24px;
+  right: auto;
+  bottom: auto;
+  width: min(400px, calc(100vw - 48px));
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 40;
+}
+
+/* quiet scrollbar inside the drawer */
+.dashboard::-webkit-scrollbar,
+.history::-webkit-scrollbar,
+.memo-panel::-webkit-scrollbar,
+.soundboard::-webkit-scrollbar,
+.settings-panel::-webkit-scrollbar,
+.pomo::-webkit-scrollbar {
+  width: 8px;
+}
+.dashboard::-webkit-scrollbar-thumb,
+.history::-webkit-scrollbar-thumb,
+.memo-panel::-webkit-scrollbar-thumb,
+.soundboard::-webkit-scrollbar-thumb,
+.settings-panel::-webkit-scrollbar-thumb,
+.pomo::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+}
+
+/* the dock button whose panel is open reads as a selected tab */
+.btn-tab-active {
+  background: color-mix(in srgb, var(--state-color) 22%, rgba(255, 255, 255, 0.06));
+  border-color: color-mix(in srgb, var(--state-color) 45%, transparent);
+  color: #fff;
+}

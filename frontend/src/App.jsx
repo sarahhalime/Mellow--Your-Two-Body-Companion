@@ -33,12 +33,11 @@ export default function App() {
   const state = data?.state ?? 'MEDITATE'
   const bpm = data?.bpm ?? data?.vitals?.bpm ?? null
 
-  const [memoOpen, setMemoOpen] = useState(false)
-  const [soundsOpen, setSoundsOpen] = useState(false)
-  const [statsOpen, setStatsOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [pomoOpen, setPomoOpen] = useState(false)
-  const [historyOpen, setHistoryOpen] = useState(false)
+  // One panel at a time, docked in the same slot — the dock is the tab bar.
+  // Two panels open at once was unreadable on a projector.
+  const [panel, setPanel] = useState(null)
+  const togglePanel = (name) => setPanel((p) => (p === name ? null : name))
+  const closePanel = () => setPanel(null)
   // Synced preferences (blob size, desk calm behavior) — broadcast from backend.
   const prefs = data?.prefs ?? { blobSize: 1, calmMode: 'corner' }
   // "breathe with me" prompt: the backend's authoritative `stress` flag
@@ -64,7 +63,7 @@ export default function App() {
       }
     }
     // a breathe session just ended → auto-open the memo panel once
-    if (prev === 'BREATHE' && state === 'MEDITATE') setMemoOpen(true)
+    if (prev === 'BREATHE' && state === 'MEDITATE') setPanel('memo')
     prevState.current = state
   }, [state])
 
@@ -128,22 +127,22 @@ export default function App() {
       )}
 
       <MemoPanel
-        open={memoOpen}
-        onClose={() => setMemoOpen(false)}
+        open={panel === 'memo'}
+        onClose={closePanel}
         reflection={reflection}
         send={send}
       />
-      <Soundboard open={soundsOpen} onClose={() => setSoundsOpen(false)} />
-      <Pomodoro open={pomoOpen} onClose={() => setPomoOpen(false)} data={data} send={send} />
-      <PomodoroChip data={data} hidden={pomoOpen} onClick={() => setPomoOpen(true)} />
+      <Soundboard open={panel === 'sounds'} onClose={closePanel} />
+      <Pomodoro open={panel === 'focus'} onClose={closePanel} data={data} send={send} />
+      <PomodoroChip data={data} hidden={panel === 'focus'} onClick={() => setPanel('focus')} />
       <PomodoroBreak data={data} send={send} />
       <VoiceCommand send={send} />
-      <History open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      <History open={panel === 'history'} onClose={closePanel} />
       <FocusGuard data={data} nag={nag} send={send} />
-      <Dashboard open={statsOpen} onClose={() => setStatsOpen(false)} data={data} />
+      <Dashboard open={panel === 'stats'} onClose={closePanel} data={data} />
       <Settings
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
+        open={panel === 'settings'}
+        onClose={closePanel}
         prefs={prefs}
         send={send}
       />
@@ -152,12 +151,8 @@ export default function App() {
         state={state}
         session={data?.session}
         send={send}
-        onToggleMemo={() => setMemoOpen((v) => !v)}
-        onToggleSounds={() => setSoundsOpen((v) => !v)}
-        onToggleStats={() => setStatsOpen((v) => !v)}
-        onToggleSettings={() => setSettingsOpen((v) => !v)}
-        onTogglePomo={() => setPomoOpen((v) => !v)}
-        onToggleHistory={() => setHistoryOpen((v) => !v)}
+        panel={panel}
+        onTogglePanel={togglePanel}
       />
     </div>
   )

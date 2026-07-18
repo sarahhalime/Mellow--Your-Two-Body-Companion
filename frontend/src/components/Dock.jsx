@@ -5,7 +5,17 @@ import { useState } from 'react'
 
 const OVERRIDE_STATES = ['MEDITATE', 'PEEK', 'STARE', 'RAMPAGE', 'HEARTBEAT', 'BREATHE']
 
-export default function Dock({ state, session, send, onToggleMemo, onToggleSounds, onToggleStats, onToggleSettings, onTogglePomo, onToggleHistory }) {
+// Panel tabs — the dock doubles as the tab bar for the single docked drawer.
+const TABS = [
+  { key: 'focus', label: 'Focus' },
+  { key: 'memo', label: 'Memo' },
+  { key: 'stats', label: 'Stats' },
+  { key: 'history', label: 'History' },
+  { key: 'sounds', label: 'Sounds' },
+  { key: 'settings', label: 'Settings' },
+]
+
+export default function Dock({ state, session, send, panel, onTogglePanel }) {
   const [demoOpen, setDemoOpen] = useState(false)
   const sessionActive = !!session?.active
   const breathing = state === 'BREATHE'
@@ -50,31 +60,17 @@ export default function Dock({ state, session, send, onToggleMemo, onToggleSound
           Breathe
         </button>
 
-        <button className="btn" onClick={onTogglePomo}>
-          Focus
-        </button>
-
         <span className="dock-divider" />
 
-        <button className="btn" onClick={onToggleMemo}>
-          Memo
-        </button>
-
-        <button className="btn" onClick={onToggleStats}>
-          Stats
-        </button>
-
-        <button className="btn" onClick={onToggleHistory}>
-          History
-        </button>
-
-        <button className="btn" onClick={onToggleSounds}>
-          Sounds
-        </button>
-
-        <button className="btn" onClick={onToggleSettings}>
-          Settings
-        </button>
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            className={`btn ${panel === t.key ? 'btn-tab-active' : ''}`}
+            onClick={() => onTogglePanel(t.key)}
+          >
+            {t.label}
+          </button>
+        ))}
 
         <button
           className={`btn btn-ghost ${demoOpen ? 'btn-active' : ''}`}
