@@ -80,7 +80,26 @@ After a memo is saved:
 {"type": "reflection", "text": "...", "sentiment": 0.4, "provider": "anthropic"}
 ```
 
-`provider` ∈ `anthropic | heuristic` (heuristic = keyless fallback, clearly labeled).
+`provider` ∈ `gemini | anthropic | heuristic` (the reflect ladder tries them in that
+order; heuristic is the keyless fallback and is always labeled in the UI).
+
+When the user drifts off-task (see focus guard below):
+
+```json
+{"type": "nag", "text": "<one-line quip>", "app": "Google Chrome", "url": "https://..."}
+```
+
+Additive fields on the `state` payload (never remove or rename existing ones):
+
+```json
+"stress": false,
+"prefs": {"blobSize": 1, "calmMode": "corner"},
+"pomodoro": {"phase": "idle", "remainingMs": 1500000, "totalMs": 1500000,
+             "focusMin": 25, "breakMin": 5, "running": false, "completedPomodoros": 0},
+"focus": {"goal": "", "app": "", "url": "", "title": "", "related": true, "watching": true}
+```
+
+`pomodoro.phase` ∈ `idle | focus | break`. `session.goal` carries the same goal string.
 
 ### Frontend → backend
 
@@ -90,6 +109,10 @@ After a memo is saved:
 {"type": "breathe", "action": "start"}          // or "stop"
 {"type": "vitals", "action": "manual", "bpm": 88}   // manual BPM override; {"action":"auto"} returns to provider
 {"type": "memo", "text": "..."}                 // save memo → backend replies with "reflection"
+{"type": "prefs", "prefs": {"blobSize": 1.2, "calmMode": "hidden"}}
+{"type": "goal", "text": "CSC207 assignment 3"} // what you're working on; "" clears
+{"type": "pomodoro", "action": "start"}         // or "pause" | "reset" | "skip"
+{"type": "pomodoro", "action": "config", "focusMin": 25, "breakMin": 5}
 ```
 
 ## State machine (backend-owned, thresholds in `backend/src/config.js`)
@@ -103,6 +126,16 @@ After a memo is saved:
 - in `HEARTBEAT`, bpm ≥ 85 for 3 s → frontend shows "breathe with me" prompt
 - `BREATHE` (user-started or accepted prompt) → sends `B`; bpm < 75 or user stop → `MEDITATE` + memo prompt
 - manual `override` beats everything until cleared
+- during a Pomodoro **break** the machine holds `MEDITATE` and ignores phone
+  detections — a break means phone use is allowed. An override still wins.
+
+## Focus guard (backend-owned)
+
+Polls the frontmost macOS app (and the active browser tab's URL via `osascript`)
+every 5 s. Classifies it against the session `goal`: a hard-coded distracting-domain
+list is authoritative, Gemini only writes the quip. After ~8 s and 2 consecutive
+unrelated readings it emits one `nag` (60 s cooldown, suppressed during a break).
+No macOS / no permission / no key → logs once, disables, never crashes.
 
 ## HTTP endpoints (backend)
 
@@ -110,3 +143,6 @@ After a memo is saved:
 - `POST /api/tts` `{"text": "..."}` — ElevenLabs mp3 stream if `ELEVENLABS_API_KEY` set, else `204` (frontend falls back to browser `speechSynthesis`)
 - `POST /api/reflect` `{"text": "..."}` — same engine the memo path uses
 - `GET /api/session/log` — this session's events (JSONL-backed)
+- `GET /api/history?limit=25` — `{source: "atlas"|"local", sessions: [...]}`; falls back to reading local JSONL when Atlas is unreachable
+- `GET /api/history/subjects` — per-subject aggregates sorted by `stressScore` desc
+- `POST /api/command` `{"text": "..."}` — voice/text intent → `{intent, args, say, source}`; local matcher first, Gemini only as tiebreaker, never 5xx

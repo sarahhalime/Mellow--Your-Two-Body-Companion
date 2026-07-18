@@ -9,6 +9,7 @@ import { current as sensorCurrent } from './sensorIngest.js';
 import * as pico from './picoSerial.js';
 import { vitals } from './vitals.js';
 import * as sessionLog from './sessionLog.js';
+import { focusStatus } from './focusGuard.js';
 import { log } from './log.js';
 
 export const STATES = ['MEDITATE', 'PEEK', 'STARE', 'RAMPAGE', 'HEARTBEAT', 'BREATHE'];
@@ -20,8 +21,10 @@ class StateMachine extends EventEmitter {
     this.state = 'MEDITATE';
     this.bpm = 72;
     this.override = null;                                    // manual state or null
-    this.session = { active: false, startedAt: null, phoneGrabs: 0 };
+    // `goal` (additive): what the user declared they're working on this session.
+    this.session = { active: false, startedAt: null, phoneGrabs: 0, goal: '' };
     this.breathing = false;   // user-started breathe (or accepted prompt)
+    this.onBreak = false;     // pomodoro break: relax, phone use is allowed
     this.stress = false;      // "breathe with me" prompt condition met
     this.phoneSince = null;   // when the phone became continuously visible
     this.rampageStartedAt = 0;
@@ -35,6 +38,13 @@ class StateMachine extends EventEmitter {
   start() {
     vitals.on('bpm', ({ bpm }) => this.onBpm(bpm));
     setInterval(() => this.tick(), TICK_MS);
+    // Low-rate bpm sampling into the journal so cross-session history has real
+    // vitals to aggregate (one line per 30s of session — negligible volume).
+    setInterval(() => {
+      if (this.session.active && typeof this.bpm === 'number') {
+        sessionLog.add({ type: 'bpm', bpm: this.bpm });
+      }
+    }, 30000);
   }
 
   onBpm(bpm) {
@@ -68,6 +78,9 @@ class StateMachine extends EventEmitter {
 
   desiredState() {
     if (this.override) return this.override;         // demo insurance beats everything
+    // Pomodoro break: hold MEDITATE and ignore detections entirely. Grabbing
+    // your phone on a break is the point, so Mellow must not police it.
+    if (this.onBreak) return 'MEDITATE';
     if (!this.session.active) return 'MEDITATE';
     if (this.breathing) return 'BREATHE';
 
@@ -124,7 +137,7 @@ class StateMachine extends EventEmitter {
 
   startSession() {
     if (this.session.active) return;
-    this.session = { active: true, startedAt: Date.now(), phoneGrabs: 0 };
+    this.session = { active: true, startedAt: Date.now(), phoneGrabs: 0, goal: '' };
     this.breathing = false;
     this.phoneSince = null;
     sessionLog.startSession(this.session.startedAt);
@@ -139,6 +152,15 @@ class StateMachine extends EventEmitter {
     this.breathing = false;
     log('state', 'session ended');
     this.tick(); // drop back to MEDITATE immediately
+    this.emit('change');
+  }
+
+  /** Focus guard: what the user says they're working on this session. */
+  setGoal(text) {
+    const goal = String(text || '').trim().slice(0, 200);
+    this.session = { ...this.session, goal };
+    sessionLog.add({ type: 'goal', text: goal });
+    log('state', goal ? `session goal set: "${goal}"` : 'session goal cleared');
     this.emit('change');
   }
 
@@ -167,6 +189,22 @@ class StateMachine extends EventEmitter {
     this.emit('change');
   }
 
+  /** Pomodoro break on/off. Never fights a manual override (checked first). */
+  setBreak(on) {
+    const next = Boolean(on);
+    if (next === this.onBreak) return;
+    this.onBreak = next;
+    if (next) {
+      this.breathing = false;
+      this.stress = false;
+      this.stressSince = null;
+    }
+    this.phoneSince = null; // don't carry phone-hold time across the boundary
+    log('state', next ? 'break started — detections ignored' : 'break ended');
+    this.tick();
+    this.emit('change');
+  }
+
   setBreathing(on) {
     this.breathing = on;
     if (on) this.stress = false;
@@ -188,8 +226,12 @@ class StateMachine extends EventEmitter {
         active: this.session.active,
         startedAt: this.session.startedAt,
         phoneGrabs: this.session.phoneGrabs,
+        // Extra (additive): the declared focus-guard goal, '' when unset.
+        goal: this.session.goal ?? '',
       },
       override: this.override,
+      // Extra: focus guard — what you're actually looking at right now.
+      focus: focusStatus(),
       // Extra (not in the contract table): lets the UI show "breathe with me".
       stress: this.stress,
       // Extra: desk/blob preferences, synced across every connected window.

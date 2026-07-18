@@ -9,6 +9,10 @@ import MemoPanel from './components/MemoPanel.jsx'
 import Soundboard, { playFAH } from './components/Soundboard.jsx'
 import Dashboard from './components/Dashboard.jsx'
 import Settings from './components/Settings.jsx'
+import Pomodoro, { PomodoroChip, PomodoroBreak } from './components/Pomodoro.jsx'
+import VoiceCommand from './components/VoiceCommand.jsx'
+import History from './components/History.jsx'
+import FocusGuard from './components/FocusGuard.jsx'
 
 // Desk mode: the same app inside the transparent Electron overlay —
 // no chrome, no background, just Mellow roaming the screen.
@@ -25,7 +29,7 @@ const STATE_COLORS = {
 }
 
 export default function App() {
-  const { connected, data, reflection, send } = useMellowSocket()
+  const { connected, data, reflection, nag, send } = useMellowSocket()
   const state = data?.state ?? 'MEDITATE'
   const bpm = data?.bpm ?? data?.vitals?.bpm ?? null
 
@@ -33,6 +37,8 @@ export default function App() {
   const [soundsOpen, setSoundsOpen] = useState(false)
   const [statsOpen, setStatsOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [pomoOpen, setPomoOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   // Synced preferences (blob size, desk calm behavior) — broadcast from backend.
   const prefs = data?.prefs ?? { blobSize: 1, calmMode: 'corner' }
   // "breathe with me" prompt: the backend's authoritative `stress` flag
@@ -128,6 +134,12 @@ export default function App() {
         send={send}
       />
       <Soundboard open={soundsOpen} onClose={() => setSoundsOpen(false)} />
+      <Pomodoro open={pomoOpen} onClose={() => setPomoOpen(false)} data={data} send={send} />
+      <PomodoroChip data={data} hidden={pomoOpen} onClick={() => setPomoOpen(true)} />
+      <PomodoroBreak data={data} send={send} />
+      <VoiceCommand send={send} />
+      <History open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      <FocusGuard data={data} nag={nag} send={send} />
       <Dashboard open={statsOpen} onClose={() => setStatsOpen(false)} data={data} />
       <Settings
         open={settingsOpen}
@@ -144,6 +156,8 @@ export default function App() {
         onToggleSounds={() => setSoundsOpen((v) => !v)}
         onToggleStats={() => setStatsOpen((v) => !v)}
         onToggleSettings={() => setSettingsOpen((v) => !v)}
+        onTogglePomo={() => setPomoOpen((v) => !v)}
+        onToggleHistory={() => setHistoryOpen((v) => !v)}
       />
     </div>
   )

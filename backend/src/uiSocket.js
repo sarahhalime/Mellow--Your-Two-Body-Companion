@@ -1,6 +1,8 @@
 // /ws/ui — the frontend's live feed (CONTRACTS.md Contract 3).
 // Broadcasts the state payload on every change AND every 500ms.
 import { stateMachine } from './stateMachine.js';
+import { pomodoro } from './pomodoro.js';
+import { focusGuard } from './focusGuard.js';
 import { vitals } from './vitals.js';
 import { reflect } from './reflect.js';
 import * as sessionLog from './sessionLog.js';
@@ -9,9 +11,14 @@ import { log } from './log.js';
 const BROADCAST_MS = 500;
 const clients = new Set();
 
+/** The contract payload plus the additive `pomodoro` field. */
+function snapshot() {
+  return { ...stateMachine.snapshot(), pomodoro: pomodoro.getState() };
+}
+
 function broadcast() {
   if (clients.size === 0) return;
-  const payload = JSON.stringify(stateMachine.snapshot());
+  const payload = JSON.stringify(snapshot());
   for (const ws of clients) {
     if (ws.readyState === ws.OPEN) ws.send(payload);
   }
@@ -32,6 +39,10 @@ async function handleMessage(ws, raw) {
       else if (msg.action === 'end') stateMachine.endSession();
       break;
 
+    case 'goal':
+      stateMachine.setGoal(msg.text);
+      break;
+
     case 'override':
       stateMachine.setOverride(msg.state ?? null);
       break;
@@ -39,6 +50,16 @@ async function handleMessage(ws, raw) {
     case 'breathe':
       if (msg.action === 'start') stateMachine.setBreathing(true);
       else if (msg.action === 'stop') stateMachine.setBreathing(false);
+      break;
+
+    case 'pomodoro':
+      if (msg.action === 'start') pomodoro.startTimer();
+      else if (msg.action === 'pause') pomodoro.pause();
+      else if (msg.action === 'reset') pomodoro.reset();
+      else if (msg.action === 'skip') pomodoro.skip();
+      else if (msg.action === 'config') {
+        pomodoro.setConfig({ focusMin: msg.focusMin, breakMin: msg.breakMin });
+      } else log('ui', `ignoring unknown pomodoro action "${msg.action}"`);
       break;
 
     case 'prefs':
@@ -70,7 +91,7 @@ async function handleMessage(ws, raw) {
 export function addUiClient(ws) {
   clients.add(ws);
   log('ui', `frontend connected (${clients.size} client${clients.size === 1 ? '' : 's'})`);
-  ws.send(JSON.stringify(stateMachine.snapshot())); // immediate first frame
+  ws.send(JSON.stringify(snapshot())); // immediate first frame
   ws.on('message', (raw) => {
     handleMessage(ws, raw).catch((err) => log('ui', `message handler error: ${err.message}`));
   });
@@ -83,5 +104,16 @@ export function addUiClient(ws) {
 
 export function startUiBroadcast() {
   stateMachine.on('change', broadcast);
+  pomodoro.on('change', broadcast);
+  pomodoro.start();
   setInterval(broadcast, BROADCAST_MS);
+
+  // Focus guard callouts. The FRONTEND speaks these through coach.js (/api/tts),
+  // so no TTS logic is duplicated in the backend.
+  focusGuard.on('nag', (payload) => {
+    const json = JSON.stringify(payload);
+    for (const ws of clients) {
+      if (ws.readyState === ws.OPEN) ws.send(json);
+    }
+  });
 }

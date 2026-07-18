@@ -1,0 +1,141 @@
+/* Focus guard overlay. Everything here is position:fixed so it can never
+   reflow the page — the app is a fixed full-viewport layout. */
+
+.fg-goal-ask {
+  position: fixed;
+  left: 50%;
+  top: 88px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  max-width: min(92vw, 460px);
+}
+
+.fg-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.62;
+  white-space: nowrap;
+}
+
+.fg-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  padding: 7px 10px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.fg-input:focus {
+  border-color: var(--state-color, #ffb454);
+}
+
+/* always-visible chip */
+.fg-chip {
+  position: fixed;
+  left: 18px;
+  top: 88px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  max-width: min(46vw, 340px);
+  font-size: 12px;
+  pointer-events: auto;
+}
+
+.fg-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: #46d17f;
+  box-shadow: 0 0 8px rgba(70, 209, 127, 0.75);
+}
+.fg-chip.off .fg-dot {
+  background: #ffb454;
+  box-shadow: 0 0 8px rgba(255, 180, 84, 0.8);
+  animation: fg-pulse 1.3s ease-in-out infinite;
+}
+.fg-chip.idle .fg-dot {
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: none;
+}
+
+@keyframes fg-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.fg-goal {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fg-app {
+  opacity: 0.55;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+
+.fg-edit {
+  border: none;
+  background: none;
+  color: inherit;
+  opacity: 0.45;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 0 0 0 2px;
+}
+.fg-edit:hover { opacity: 0.9; }
+
+/* callout toast */
+.fg-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 132px;
+  transform: translateX(-50%);
+  z-index: 45;
+  max-width: min(90vw, 430px);
+  padding: 13px 18px;
+  border-radius: 14px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.45;
+  border: 1px solid rgba(255, 180, 84, 0.4);
+  animation: fg-rise 0.32s ease-out;
+}
+
+.fg-toast-where {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+@keyframes fg-rise {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-toast { animation: none; }
+  .fg-chip.off .fg-dot { animation: none; }
+}
