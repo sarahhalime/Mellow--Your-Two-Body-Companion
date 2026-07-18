@@ -29,7 +29,7 @@ const STATE_COLORS = {
 }
 
 export default function App() {
-  const { connected, data, reflection, nag, send } = useMellowSocket()
+  const { connected, data, reflection, nag, shake, send } = useMellowSocket()
   const state = data?.state ?? 'MEDITATE'
   const bpm = data?.bpm ?? data?.vitals?.bpm ?? null
 
@@ -43,6 +43,15 @@ export default function App() {
   // "breathe with me" prompt: the backend's authoritative `stress` flag
   // (bpm >= 85 held 3s, computed in the state machine) — never re-derived here.
   const breathePrompt = Boolean(data?.stress)
+
+  // physical blob got shaken -> the on-screen blob flinches too
+  const [shaking, setShaking] = useState(false)
+  useEffect(() => {
+    if (!shake) return
+    setShaking(true)
+    const t = setTimeout(() => setShaking(false), 900)
+    return () => clearTimeout(t)
+  }, [shake])
 
   // anchor for the shared 8s breathing clock (blob + guide stay in sync)
   const breatheT0 = useRef(0)
@@ -91,7 +100,7 @@ export default function App() {
 
   return (
     <div
-      className={`app ${state === 'RAMPAGE' ? 'shake' : ''}`}
+      className={`app ${state === 'RAMPAGE' || shaking ? 'shake' : ''}`}
       style={{
         '--state-color': STATE_COLORS[state] ?? STATE_COLORS.MEDITATE,
         '--blob-scale': prefs.blobSize,
@@ -150,6 +159,7 @@ export default function App() {
       <Dock
         state={state}
         session={data?.session}
+        dock={data?.dock}
         send={send}
         panel={panel}
         onTogglePanel={togglePanel}

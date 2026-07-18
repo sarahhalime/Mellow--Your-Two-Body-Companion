@@ -32,7 +32,12 @@ class StateMachine extends EventEmitter {
     // UI/desk preferences, synced to every connected window via the broadcast.
     // blobSize: 0.5 (small) .. 1 (medium). calmMode: how the desk overlay behaves
     // while you're focused (MEDITATE) — 'corner' companion or 'hidden' until needed.
-    this.prefs = { blobSize: 1, calmMode: 'corner' };
+    // phoneStand: the 3D-printed dock with the ToF behind it — sessions gate on
+    // the phone being parked, and removing it mid-session is a distraction.
+    this.prefs = { blobSize: 1, calmMode: 'corner', phoneStand: false };
+    this.docked = null;        // true/false from the stand's ToF, null = unknown
+    this.absentSince = null;   // camera says nobody at the desk since when
+    this.startBlockedAt = 0;   // last "place your phone first" refusal (for the UI)
   }
 
   start() {
@@ -85,9 +90,21 @@ class StateMachine extends EventEmitter {
     if (this.breathing) return 'BREATHE';
 
     const sensor = sensorCurrent();
-    if (!sensor.online) return this.state;           // sensor offline -> freeze
+    const dockKnown = this.prefs.phoneStand && this.docked !== null;
+    const undocked = this.prefs.phoneStand && this.docked === false;
+    if (!sensor.online && !dockKnown) return this.state; // nothing sensing -> freeze
 
-    if (sensor.phone) {
+    // Walked away mid-session (camera says nobody's there, no phone in frame):
+    // after 10s, rampage summons them back. Skips peek/stare — no audience.
+    if (sensor.online && !sensor.person && !sensor.phone && !undocked) {
+      this.absentSince = this.absentSince ?? Date.now();
+      if (Date.now() - this.absentSince > 10000) return 'RAMPAGE';
+    } else {
+      this.absentSince = null;
+    }
+
+    // A phone in the camera frame OR lifted off the stand — same crime.
+    if ((sensor.online && sensor.phone) || undocked) {
       this.phoneSince = this.phoneSince ?? Date.now();
       const held = Date.now() - this.phoneSince;
       // A rampage always lasts its minimum, even if detections flicker.
@@ -135,8 +152,25 @@ class StateMachine extends EventEmitter {
 
   // ---- frontend -> backend actions (wired by uiSocket) ----
 
+  /** Phone-stand dock state from the body's ToF (true/false/null=unknown). */
+  setDock(docked) {
+    if (docked === this.docked) return;
+    this.docked = docked;
+    if (docked !== null) log('state', `phone stand: ${docked ? 'phone docked' : 'phone REMOVED'}`);
+    this.tick();
+    this.emit('change');
+  }
+
   startSession() {
     if (this.session.active) return;
+    // Phone-stand gating: the session literally cannot begin until the phone is
+    // parked. Unknown dock (sensor missing) degrades to allowing the start.
+    if (this.prefs.phoneStand && this.docked === false) {
+      this.startBlockedAt = Date.now();
+      log('state', 'session start blocked — place the phone on the stand first');
+      this.emit('change');
+      return;
+    }
     this.session = { active: true, startedAt: Date.now(), phoneGrabs: 0, goal: '' };
     this.breathing = false;
     this.phoneSince = null;
@@ -184,8 +218,11 @@ class StateMachine extends EventEmitter {
     if (partial.calmMode === 'corner' || partial.calmMode === 'hidden') {
       next.calmMode = partial.calmMode;
     }
+    if (typeof partial.phoneStand === 'boolean') {
+      next.phoneStand = partial.phoneStand;
+    }
     this.prefs = next;
-    log('state', `prefs updated -> size ${next.blobSize.toFixed(2)}, calm ${next.calmMode}`);
+    log('state', `prefs updated -> size ${next.blobSize.toFixed(2)}, calm ${next.calmMode}, stand ${next.phoneStand ? 'on' : 'off'}`);
     this.emit('change');
   }
 
@@ -236,6 +273,12 @@ class StateMachine extends EventEmitter {
       stress: this.stress,
       // Extra: desk/blob preferences, synced across every connected window.
       prefs: this.prefs,
+      // Extra: phone-stand dock state for the UI (docked null = ToF not reporting).
+      dock: {
+        enabled: this.prefs.phoneStand,
+        docked: this.docked,
+        blockedAt: this.startBlockedAt,
+      },
     };
   }
 }

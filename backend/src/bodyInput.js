@@ -1,57 +1,78 @@
 // Body telemetry adapter (CONTRACTS.md Contract 2, upstream): turns the UNO Q's
-// sensor lines into presence + physical button actions. Everything here is
-// optional garnish — a body that never sends telemetry changes nothing.
+// sensor lines into dock state, physical buttons, and shake reactions.
+// Everything here is optional garnish — a silent body changes nothing.
 import { onTelemetry } from './picoSerial.js';
-import { ingestBody } from './sensorIngest.js';
 import * as sessionLog from './sessionLog.js';
 import { log } from './log.js';
+import { pomodoro } from './pomodoro.js';
 
-const PRESENCE_CM = 100; // closer than this = someone is at the desk
+// The ToF sits behind the 3D-printed phone stand: a docked phone reads a few cm.
+// Hysteresis so a wobbly reading at the boundary can't flap dock/undock.
+const DOCK_CM = 12;
+const UNDOCK_CM = 18;
 
-// button 3 (rampage) must be HELD ~1s — telemetry arrives ~450ms apart, so two
-// consecutive pressed frames ≈ a deliberate hold. A brush while carrying the
-// board armed a latched rampage once; never again.
+// b3 (end session) must be HELD ~1s — telemetry frames are ~450ms apart, so two
+// consecutive pressed frames ≈ deliberate. Taps and bumps do nothing.
 const B3_HOLD_FRAMES = 2;
 
-export function start(stateMachine) {
+export function start(stateMachine, { onShake } = {}) {
   const prev = { b1: 0, b2: 0, b3: 0 };
-  let overrideOn = false;
   let b3Held = 0;
   let b3Fired = false;
+  let docked = null;
 
   onTelemetry((t) => {
-    // distance -> presence (camera sources outrank inside ingestBody)
-    if (typeof t.dist === 'number' && t.dist >= 0) {
-      ingestBody(t.dist < PRESENCE_CM);
+    // ---- phone stand (only meaningful when the pref is on; sent regardless) --
+    if (typeof t.dist === 'number') {
+      let next = docked;
+      if (t.dist < 0) next = null;                 // ToF not reporting
+      else if (t.dist <= DOCK_CM) next = true;
+      else if (t.dist >= UNDOCK_CM) next = false;  // between: keep last reading
+      if (next !== docked) {
+        docked = next;
+        stateMachine.setDock(docked);
+        if (docked !== null) sessionLog.add({ type: 'dock', docked });
+      }
     }
 
+    // ---- buttons: A start · B break · C end (hold) ---------------------------
     const pressed = (k) => t[k] === 1 && prev[k] === 0;
 
     if (pressed('b1')) {
-      const active = stateMachine.snapshot().session?.active;
-      if (active) stateMachine.endSession();
-      else stateMachine.startSession();
-      log('body', `button 1 → ${active ? 'end' : 'start'} session`);
-      sessionLog.add({ type: 'button', btn: 1 });
+      stateMachine.startSession();
+      log('body', 'button A → start session');
+      sessionLog.add({ type: 'button', btn: 'A' });
     }
     if (pressed('b2')) {
-      const breathing = stateMachine.snapshot().state === 'BREATHE';
-      stateMachine.setBreathing(!breathing);
-      log('body', `button 2 → breathe ${breathing ? 'stop' : 'start'}`);
-      sessionLog.add({ type: 'button', btn: 2 });
+      // Break button: focus -> break now; break -> end the break early.
+      const phase = pomodoro.getState().phase;
+      if (phase === 'focus' || phase === 'break') {
+        pomodoro.skip();
+        log('body', `button B → ${phase === 'focus' ? 'break time' : 'break over'}`);
+      } else {
+        pomodoro.start(); // idle: begin a focus block (break comes after)
+        log('body', 'button B → pomodoro started');
+      }
+      sessionLog.add({ type: 'button', btn: 'B' });
     }
     if (t.b3 === 1) {
       b3Held += 1;
       if (b3Held >= B3_HOLD_FRAMES && !b3Fired) {
         b3Fired = true;
-        overrideOn = !overrideOn;
-        stateMachine.setOverride(overrideOn ? 'RAMPAGE' : null);
-        log('body', `button 3 held → rampage override ${overrideOn ? 'ON' : 'off'}`);
-        sessionLog.add({ type: 'button', btn: 3 });
+        stateMachine.endSession();
+        log('body', 'button C held → end session');
+        sessionLog.add({ type: 'button', btn: 'C' });
       }
     } else if (typeof t.b3 === 'number') {
       b3Held = 0;
       b3Fired = false;
+    }
+
+    // ---- shake / pick-up: the blob got startled ------------------------------
+    if (t.shake === 1) {
+      log('body', 'shaken! (easy there)');
+      sessionLog.add({ type: 'shake' });
+      if (onShake) onShake();
     }
 
     for (const k of ['b1', 'b2', 'b3']) {

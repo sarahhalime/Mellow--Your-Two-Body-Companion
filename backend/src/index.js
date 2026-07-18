@@ -11,7 +11,7 @@ import * as pico from './picoSerial.js';
 import * as sensor from './sensorIngest.js';
 import { vitals } from './vitals.js';
 import { stateMachine } from './stateMachine.js';
-import { addUiClient, startUiBroadcast } from './uiSocket.js';
+import { addUiClient, startUiBroadcast, broadcastEvent } from './uiSocket.js';
 import { reflect } from './reflect.js';
 import { ttsHandler } from './voice.js';
 import { resolveCommand } from './commandIntent.js';
@@ -100,7 +100,9 @@ server.on('error', (err) => {
 // ---- boot ----
 pico.start();
 sensor.start();
-bodyInput.start(stateMachine);
+bodyInput.start(stateMachine, {
+  onShake: () => broadcastEvent({ type: 'shake', ts: Date.now() }),
+});
 vitals.start();
 stateMachine.start();
 // Focus guard reads session goal + pomodoro phase through this provider so the

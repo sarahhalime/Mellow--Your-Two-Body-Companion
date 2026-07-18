@@ -50,6 +50,9 @@ tell them apart. One command per line (`\n`-terminated ASCII):
 | `R` | rampage | red strobe + chaos beeps (+ servo shake) |
 | `B` | breathe | 4 s in / 4 s out blue fade |
 | `H<bpm>` | live heartbeat | pulse LED at that BPM (e.g. `H72`) |
+| `A1` | break-time alert | one-shot vibro+buzzer cue + LCD "break time!", then resume current state |
+| `A2` | break-over alert | one-shot cue + LCD "break's over!" |
+| `L<text>` | LCD message | show up to 16 chars on the LCD's second line for ~5 s (context lines) |
 
 Unknown lines are ignored by the Pico (never crash the body).
 
@@ -61,17 +64,23 @@ isn't a well-formed `T:{...}` (boot logs, noise, partial lines — symmetry with
 the body's own unknown-input rule):
 
 ```
-T:{"dist":57,"b1":0,"b2":0,"b3":1,"light":312}
+T:{"dist":7,"b1":0,"b2":0,"b3":1,"shake":0}
 ```
 
-- `dist` — cm to nearest object, `-1` = no reading. Backend derives presence
-  (`person = dist < 100`) and feeds sensor ingest as source `"body"` — ONLY
-  while no camera source has been seen for 3 s, and it never sets `phone`.
-  Camera detections always outrank the distance sensor.
-- `b1/b2/b3` — momentary button states (1 = held). Backend acts on press edges:
-  **b1** session start/end · **b2** breathe start/stop · **b3** rampage
-  override on/off (physical demo insurance).
-- `light` — raw ambient 0–1023, journaled only for now.
+- `dist` — cm from the ToF behind the **phone stand** to the nearest object,
+  `-1` = no reading. When the phone-stand feature is ON (`prefs.phoneStand`),
+  `dist < 12` means the phone is docked; during an active non-break session an
+  undocked phone is treated exactly like a camera phone detection (→ rampage
+  until re-docked). When the feature is OFF, `dist` is ignored.
+  Presence comes from the **camera** (QNX/MediaPipe): during an active
+  non-break session, a sustained absent person (~10 s, sensor online) also
+  drives RAMPAGE — leaving your desk mid-session counts as a distraction.
+- `b1/b2/b3` — momentary button states (1 = held). Press edges:
+  **b1** start session · **b2** break start/skip (pomodoro) · **b3** end
+  session (requires ~1 s hold so a bump can't end a session).
+- `shake` — 1 when the IMU felt a shake/pick-up this frame; the backend
+  broadcasts it to the UI so the blob reacts, and journals it.
+- (`light` was removed from the build; the backend tolerates unknown fields.)
 
 ## Contract 3 — Backend ⇄ frontend (`/ws/ui`)
 

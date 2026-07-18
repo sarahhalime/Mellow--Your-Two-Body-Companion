@@ -1,6 +1,7 @@
 // /ws/ui — the frontend's live feed (CONTRACTS.md Contract 3).
 // Broadcasts the state payload on every change AND every 500ms.
 import { stateMachine } from './stateMachine.js';
+import * as pico from './picoSerial.js';
 import { pomodoro } from './pomodoro.js';
 import { focusGuard } from './focusGuard.js';
 import { vitals } from './vitals.js';
@@ -102,9 +103,27 @@ export function addUiClient(ws) {
   });
 }
 
+/** Fan one non-state event (shake, etc.) out to every connected window. */
+export function broadcastEvent(payload) {
+  const json = JSON.stringify(payload);
+  for (const ws of clients) {
+    if (ws.readyState === ws.OPEN) ws.send(json);
+  }
+}
+
 export function startUiBroadcast() {
   stateMachine.on('change', broadcast);
   pomodoro.on('change', broadcast);
+  // Body cues on break transitions (Contract 2: A1 break-time, A2 break-over) —
+  // the vibro+buzzer tell you without looking at any screen.
+  let prevPhase = pomodoro.getState().phase;
+  pomodoro.on('change', () => {
+    const phase = pomodoro.getState().phase;
+    if (phase === prevPhase) return;
+    if (phase === 'break') pico.send('A1');
+    else if (prevPhase === 'break') pico.send('A2');
+    prevPhase = phase;
+  });
   pomodoro.start();
   setInterval(broadcast, BROADCAST_MS);
 

@@ -10,6 +10,7 @@ export default function Settings({ open, onClose, prefs, send }) {
 
   const blobSize = prefs?.blobSize ?? 1
   const calmMode = prefs?.calmMode ?? 'corner'
+  const phoneStand = prefs?.phoneStand ?? false
   const pct = Math.round(((blobSize - SIZE_MIN) / (SIZE_MAX - SIZE_MIN)) * 100)
 
   const setSize = (v) => send({ type: 'prefs', prefs: { blobSize: Number(v) } })
@@ -69,6 +70,26 @@ export default function Settings({ open, onClose, prefs, send }) {
           ? 'Rests small and dim in the bottom-right, gently dodging your cursor.'
           : 'Fades away while you work; reappears the moment a distraction hits.'}
       </p>
+
+      <div className="settings-label settings-group-title">Phone stand</div>
+      <p className="settings-sub">
+        Park your phone on Mellow's stand to start a session. Lift it mid-session
+        and she rampages until it's back (breaks excluded — breaks are yours).
+      </p>
+      <div className="settings-choices">
+        <button
+          className={`btn btn-tiny ${phoneStand ? 'btn-active' : ''}`}
+          onClick={() => send({ type: 'prefs', prefs: { phoneStand: true } })}
+        >
+          Use phone stand
+        </button>
+        <button
+          className={`btn btn-tiny ${!phoneStand ? 'btn-active' : ''}`}
+          onClick={() => send({ type: 'prefs', prefs: { phoneStand: false } })}
+        >
+          Off
+        </button>
+      </div>
     </aside>
   )
 }
