@@ -1,0 +1,67 @@
+# MELLOW 🫠
+
+**A physical desk creature that guards your focus — it meditates while you work, rampages when you grab your phone, and calms you back down with its own heartbeat.**
+
+Built at [Hack the 6ix 2026](https://hackthe6ix.com).
+
+## The demo in one paragraph
+
+You start a session and Mellow settles into a slow amber meditation on your desk. The moment you grab your phone, the QNX-powered Raspberry Pi 5 camera sees it — Mellow peeks, then stares, then **rampages**: red strobe, chaos beeps, servo shaking, the whole desk erupts. You put the phone down and Mellow shifts to recovery mode, its LED heart pulsing with your **live heart rate**. If your BPM stays high, Mellow offers to breathe with you — a voiced 4-in/4-out breathing coach with a blue fading glow — until your heart rate drops. Then it asks how you're feeling, and turns your memo into a reflection.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    QNX["QNX Raspberry Pi 5<br/>camera + edge AI"] -- "UDP/WS JSON<br/>{person, phone, conf}" --> BE["Node backend<br/>state machine"]
+    MP["MediaPipe fallback<br/>(laptop, same contract)"] -. "UDP/WS JSON" .-> BE
+    BE -- "USB serial<br/>M/P/S/R/B/H&lt;bpm&gt;" --> PICO["Pico body<br/>LED heart · buzzer · servo"]
+    BE <-- "/ws/ui" --> FE["React frontend<br/>Mellow's face"]
+    BE -.-> EL["ElevenLabs TTS<br/>(optional → browser voice)"]
+    BE -.-> AN["Anthropic reflections<br/>(optional → heuristic)"]
+```
+
+Every arrow above is specified in [`docs/CONTRACTS.md`](docs/CONTRACTS.md) — **the law**. When code and contracts disagree, contracts win.
+
+## Quickstart
+
+```bash
+git clone <this-repo> && cd HackThe6ix
+npm run install:all
+cp .env.example .env    # optional — everything runs with ZERO keys
+npm run dev
+# open http://localhost:5173
+```
+
+**No hardware?** Rehearse the whole golden path on one laptop:
+
+```bash
+MOCK_PICO=1 npm run dev                      # serial commands log instead of needing a Pico
+node backend/scripts/fake-sensor.js grab     # simulates: person → phone grab → phone gone
+```
+
+Mock modes are explicit and visible in the UI status pills — never silent.
+
+## Repo map
+
+| Path | What lives here | Lane |
+|---|---|---|
+| `backend/` | Node state machine, Pico serial, sensor ingest, vitals, TTS, reflections | B |
+| `frontend/` | Vite + React — Mellow the blob, status pills, control dock, soundboard | B |
+| `hardware/pico/` | MicroPython body program + first-blink tests | A2 |
+| `hardware/qnx/` | Pi-side detection → JSON sender + setup guide | A1 |
+| `hardware/fallback-mediapipe/` | 3 PM kill-switch: laptop detection, same contract | A1 |
+| `docs/` | contracts, gameplan, hardware guide, demo script, sponsors | all |
+
+## Docs
+
+- 📜 [`docs/CONTRACTS.md`](docs/CONTRACTS.md) — every interface, the source of truth ("the law")
+- 🎤 [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) — Sunday runbook, rehearsal mode, demo insurance
+- 🔌 [`docs/HARDWARE_GUIDE.md`](docs/HARDWARE_GUIDE.md) — hardware from zero, in order, beginner-literal
+- 🎁 [`docs/SPONSORS.md`](docs/SPONSORS.md) — what to redeem and read
+- 🗺️ [`docs/GAMEPLAN.md`](docs/GAMEPLAN.md) — the full team plan
+
+## Checkpoints
+
+**Sat 1 PM** QNX detections on the laptop · **Sat 3 PM** kill-switch decision (QNX → MediaPipe) · **Sat 4 PM** minimum viable demo (phone grab → rampage → hardware reacts) · **Sat 11 PM** backup demo video recorded · **Sun 8:30 AM** submit.
+
+**Cut list (execute top-down when behind):** servo → LED-only · QNX → MediaPipe fallback · sentiment → raw reflections · home screen · check-in → one-way voice. **Never cut:** heartbeat LED, rampage, memo, backup video.
