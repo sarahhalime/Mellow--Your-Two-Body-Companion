@@ -22,7 +22,7 @@
 #include <Arduino_Modulino.h>
 #include "rgb_lcd.h"
 
-const int PIN_RED = 3, PIN_YELLOW = 5, PIN_GREEN = 6, PIN_VIBRO = 4;
+const int PIN_RED = 3, PIN_YELLOW = 5, PIN_GREEN = 6;
 const unsigned long TELEMETRY_MS = 450;
 const float SHAKE_G = 0.55;            // accel delta that counts as a shake
 const unsigned long SHAKE_COOLDOWN_MS = 1500;
@@ -31,10 +31,11 @@ ModulinoDistance distance;
 ModulinoButtons buttons;
 ModulinoBuzzer buzzer;
 ModulinoMovement movement;
+ModulinoVibro vibro;
 rgb_lcd lcd;
 
 bool hasDistance = false, hasButtons = false, hasBuzzer = false,
-     hasMovement = false, hasLcd = false;
+     hasMovement = false, hasVibro = false, hasLcd = false;
 
 // ---- state ------------------------------------------------------------------
 char state = 'M';
@@ -68,6 +69,10 @@ void lamps(bool r, bool y, bool g) {
 
 void beep(int freq, int ms) {
   if (hasBuzzer) buzzer.tone(freq, ms);
+}
+
+void rumble(int ms) {
+  if (hasVibro) vibro.on(ms); // non-blocking; module times itself out
 }
 
 byte HEART_FULL[8]  = {0b00000,0b01010,0b11111,0b11111,0b01110,0b00100,0b00000,0b00000};
@@ -135,7 +140,6 @@ void setup() {
   pinMode(PIN_RED, OUTPUT);
   pinMode(PIN_YELLOW, OUTPUT);
   pinMode(PIN_GREEN, OUTPUT);
-  pinMode(PIN_VIBRO, OUTPUT);
   pinMode(LED_BUILTIN, OUTPUT);
   Serial.begin(115200);
 
@@ -144,6 +148,7 @@ void setup() {
   hasButtons = buttons.begin();
   hasBuzzer = buzzer.begin();
   hasMovement = movement.begin();
+  hasVibro = vibro.begin();
 
   lcd.begin(16, 2);
   lcd.createChar(0, HEART_FULL);
@@ -183,7 +188,7 @@ void applyCommand(String cmd) {
   } else if (c == 'M' || c == 'P' || c == 'S' || c == 'R' || c == 'B') {
     if (state != c) { msgUntil = 0; drawFace(c); }
     state = c;
-    digitalWrite(PIN_VIBRO, LOW);
+    if (hasVibro) vibro.off();
   }
   // anything else: ignored — never crash the body
 }
@@ -206,6 +211,7 @@ void pollDistance(unsigned long now) {
     if (!hasButtons) hasButtons = buttons.begin();
     if (!hasBuzzer) hasBuzzer = buzzer.begin();
     if (!hasMovement) hasMovement = movement.begin();
+    if (!hasVibro) hasVibro = vibro.begin();
   }
 }
 
@@ -222,6 +228,7 @@ void pollMovement(unsigned long now) {
     startledFace();                    // local reaction, instantly
     beep(1046, 80);
     beep(784, 80);
+    rumble(120);
   }
 }
 
@@ -231,17 +238,15 @@ void playAlert(unsigned long now) {
   unsigned long t = now - alertT0;
   if (alertType == 1) {                // break time: 3 rising chirps + pulses
     if (t < 900) {
-      digitalWrite(PIN_VIBRO, (t % 300) < 150);
-      if (t < 20) beep(523, 120);
-      else if (t >= 300 && t < 320) beep(659, 120);
-      else if (t >= 600 && t < 620) beep(784, 160);
-    } else { digitalWrite(PIN_VIBRO, LOW); alertType = 0; }
+      if (t < 20) { beep(523, 120); rumble(150); }
+      else if (t >= 300 && t < 320) { beep(659, 120); rumble(150); }
+      else if (t >= 600 && t < 620) { beep(784, 160); rumble(200); }
+    } else { alertType = 0; }
   } else {                             // break over: two firm buzzes
     if (t < 1000) {
-      digitalWrite(PIN_VIBRO, (t % 500) < 260);
-      if (t < 20) beep(784, 200);
-      else if (t >= 500 && t < 520) beep(523, 260);
-    } else { digitalWrite(PIN_VIBRO, LOW); alertType = 0; }
+      if (t < 20) { beep(784, 200); rumble(260); }
+      else if (t >= 500 && t < 520) { beep(523, 260); rumble(300); }
+    } else { alertType = 0; }
   }
 }
 
@@ -275,11 +280,11 @@ void loop() {
   }
 
   unsigned long now = millis();
+  static unsigned long lastRumbleAt = 0;
   bool alertOwnsVibro = alertType != 0;
 
   if (state == 'M') {
     lamps(0, 0, 1);
-    if (!alertOwnsVibro) digitalWrite(PIN_VIBRO, LOW);
   } else if (state == 'P') {
     lamps(0, (now % 1400) < 160, 1);
   } else if (state == 'S') {
@@ -288,7 +293,10 @@ void loop() {
   } else if (state == 'R') {
     bool on = (now % 200) < 110;
     lamps(on, 0, 0);
-    if (!alertOwnsVibro) digitalWrite(PIN_VIBRO, on);   // rampage rumble
+    if (!alertOwnsVibro && now - lastRumbleAt > 400) {  // rampage rumble
+      lastRumbleAt = now;
+      rumble(220);
+    }
     if (now % 400 < 40) beep(880, 40);
   } else if (state == 'B') {
     unsigned long t = now % 8000;

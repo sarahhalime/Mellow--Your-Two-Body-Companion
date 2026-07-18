@@ -23,15 +23,17 @@ export function start(stateMachine, { onShake } = {}) {
 
   onTelemetry((t) => {
     // ---- phone stand (only meaningful when the pref is on; sent regardless) --
-    if (typeof t.dist === 'number') {
+    if (typeof t.dist === 'number' && t.dist >= 0) {
+      // A -1 (no reading) changes NOTHING: the ToF stalls and self-heals every
+      // few seconds, and flapping dock -> unknown -> dock on every stall spammed
+      // state changes. No reading = no new information; last state stands.
       let next = docked;
-      if (t.dist < 0) next = null;                 // ToF not reporting
-      else if (t.dist <= DOCK_CM) next = true;
+      if (t.dist <= DOCK_CM) next = true;
       else if (t.dist >= UNDOCK_CM) next = false;  // between: keep last reading
       if (next !== docked) {
         docked = next;
         stateMachine.setDock(docked);
-        if (docked !== null) sessionLog.add({ type: 'dock', docked });
+        sessionLog.add({ type: 'dock', docked });
       }
     }
 
@@ -50,7 +52,9 @@ export function start(stateMachine, { onShake } = {}) {
         pomodoro.skip();
         log('body', `button B → ${phase === 'focus' ? 'break time' : 'break over'}`);
       } else {
-        pomodoro.start(); // idle: begin a focus block (break comes after)
+        // idle: begin a focus block (startTimer, NOT start — start() only spins
+        // the internal tick loop and visibly does nothing; hard-won knowledge)
+        pomodoro.startTimer();
         log('body', 'button B → pomodoro started');
       }
       sessionLog.add({ type: 'button', btn: 'B' });
