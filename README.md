@@ -14,7 +14,7 @@ You start a session and Mellow settles into a slow amber meditation on your desk
 flowchart LR
     QNX["QNX Raspberry Pi 5<br/>camera + edge AI"] -- "UDP/WS JSON<br/>{person, phone, conf}" --> BE["Node backend<br/>state machine"]
     MP["MediaPipe fallback<br/>(laptop, same contract)"] -. "UDP/WS JSON" .-> BE
-    BE -- "USB serial<br/>M/P/S/R/B/H&lt;bpm&gt;" --> PICO["Pico body<br/>LED heart · buzzer · servo"]
+    BE -- "USB serial<br/>M/P/S/R/B/H&lt;bpm&gt;" --> BODY["Arduino UNO body<br/>LED heart · buzzer · servo"]
     BE <-- "/ws/ui" --> FE["React frontend<br/>Mellow's face"]
     BE -.-> EL["ElevenLabs TTS<br/>(optional → browser voice)"]
     BE -.-> AN["Anthropic reflections<br/>(optional → heuristic)"]
@@ -25,8 +25,8 @@ Every arrow above is specified in [`docs/CONTRACTS.md`](docs/CONTRACTS.md) — *
 ## Quickstart
 
 **You need:** Node 20+ and npm (that's it for the app). Python 3.11+ only if you
-run the MediaPipe fallback detector; Thonny only on the laptop that flashes the
-Pico. `npm run install:all` pulls everything else, including Electron.
+run the MediaPipe fallback detector; `arduino-cli` only on the laptop that
+flashes the body board. `npm run install:all` pulls the rest, Electron included.
 
 ```bash
 git clone <this-repo> && cd HackThe6ix
@@ -63,10 +63,11 @@ Mock modes are explicit and visible in the UI status pills — never silent.
 
 | Path | What lives here | Lane |
 |---|---|---|
-| `backend/` | Node state machine, Pico serial, sensor ingest, vitals, TTS, reflections | B |
+| `backend/` | Node state machine, body serial, sensor ingest, vitals, TTS, reflections | B |
 | `frontend/` | Vite + React — Mellow the blob, status pills, control dock, soundboard | B |
 | `desktop/` | Electron shell: transparent overlay so Mellow roams the whole screen | B |
-| `hardware/pico/` | MicroPython body program + first-blink tests | A2 |
+| `hardware/arduino-uno/` | **the body we're building** — firmware + one-command flasher | A2 |
+| `hardware/pico/` | MicroPython body (needs a Pico with soldered headers — ours has none) | A2 |
 | `hardware/qnx/` | Pi-side detection → JSON sender + setup guide | A1 |
 | `hardware/fallback-mediapipe/` | 3 PM kill-switch: laptop detection, same contract | A1 |
 | `docs/` | contracts, gameplan, hardware guide, demo script, sponsors | all |

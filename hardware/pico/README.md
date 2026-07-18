@@ -1,4 +1,10 @@
-# MELLOW body — Raspberry Pi Pico (lane A2)
+# MELLOW body — Raspberry Pi Pico (NOT the board we're using)
+
+> **Read this first.** Our Pico came with no header pins soldered on, and the
+> hardware desk has no soldering iron — so nothing can physically connect to it.
+> **The body we're actually building is `hardware/arduino-uno/`** (same serial
+> contract, backend can't tell the difference). Come back here only if someone
+> turns up a soldering station or a Pico H with headers already attached.
 
 The Pico is MELLOW's body: an RGB LED heart, a buzzer voice, and (optionally) a
 servo neck. The backend on the demo laptop sends it one-letter commands over the

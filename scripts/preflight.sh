@@ -36,7 +36,7 @@ if [ -n "$PICO_PORTS" ]; then
   pass "serial port(s): $(echo "$PICO_PORTS" | tr '\n' ' ')"
   warn "if the backend can't open it: close Thonny (only one program can hold the port)"
 else
-  warn "no /dev/tty.usbmodem* → Pico unplugged, or charge-only USB cable (the #1 trap). MOCK_PICO=1 still demos."
+  warn "no /dev/tty.usbmodem* → body board unplugged, or charge-only USB cable (the #1 trap). MOCK_PICO=1 still demos."
 fi
 
 echo "── backend"
