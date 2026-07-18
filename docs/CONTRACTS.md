@@ -13,7 +13,7 @@
 | Sensor WebSocket (QNX Pi option A) | `ws://<laptop-ip>:3001/ws/sensor` |
 | Sensor UDP (QNX Pi option B — dead simple) | UDP port `5005` on the laptop |
 | Frontend dev server | `http://localhost:5173` (proxies `/api` and `/ws` → 3001) |
-| Pico serial | USB, `115200` baud, auto-detected (`/dev/tty.usbmodem*`, Raspberry Pi VID `2e8a`) |
+| Body serial | USB, `115200` baud, auto-detected by vendor id — Pico `2e8a`, Arduino `2341`/`2a03`/`1a86`/`0403` — else first USB serial path. `PICO_PORT` overrides. |
 
 The demo runs on a **phone hotspot** — the Pi and the demo laptop must be on the same
 network. Rehearse on the hotspot, demo on the hotspot.
@@ -36,9 +36,11 @@ message to `/ws/sensor`. Same shape either way:
 Backend marks the sensor **offline** if nothing has arrived for 3 s (state freezes,
 UI shows the red pill — the demo does not crash).
 
-## Contract 2 — Backend → Pico (USB serial, 115200 baud)
+## Contract 2 — Backend → body board (USB serial, 115200 baud)
 
-One command per line (`\n`-terminated ASCII):
+Board-agnostic: `hardware/pico/main.py` (MicroPython) and
+`hardware/arduino-uno/` (Arduino C) both implement it, and the backend cannot
+tell them apart. One command per line (`\n`-terminated ASCII):
 
 | Command | Meaning | Body performance |
 |---|---|---|

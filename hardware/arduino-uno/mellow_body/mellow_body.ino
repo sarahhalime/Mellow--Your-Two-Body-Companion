@@ -4,24 +4,33 @@
 // auto-detects the port, so swapping Pico -> UNO needs zero laptop changes
 // (if auto-detect misses it, set PICO_PORT=/dev/tty.usbmodem* in .env).
 //
-// Wiring (breadboard, e.g. from the Raspberry Pi Starter Kit Pro):
-//   LED    -> pin 9 (PWM) through a 220-330 ohm resistor -> GND
+// Wiring:
+//   LED    -> pin 5 (PWM) through a 220-330 ohm resistor -> GND
 //   buzzer -> pin 8 -> GND  (passive piezo; tone() drives it)
-//   servo  -> signal pin 6, red 5V, brown GND (optional; set SERVO_ENABLED true)
+//   servo  -> signal pin 9, red 5V, brown GND (optional; set SERVO_ENABLED true)
+//
+// Pin choice is deliberate: tone() owns Timer2 (kills PWM on 3/11) and the
+// Servo library owns Timer1 (kills PWM on 9/10), so the LED lives on pin 5
+// (Timer0) where neither can dim it.
 //
 // Upload with the Arduino IDE: board "Arduino Uno", any USB port, Upload.
 // Test in the IDE Serial Monitor @115200, line ending "Newline": type R -> strobe.
 
 #include <Arduino.h>
 
-const bool SERVO_ENABLED = false; // flip true only with a servo wired to pin 6
+// Servo is optional and compiled out by default, so this sketch builds with no
+// extra libraries. Set to 1 only if a servo is wired to pin 9 (then the Servo
+// library must be installed: Arduino IDE > Library Manager > "Servo").
+#define SERVO_ENABLED 0
 
-const int LED_PIN = 9;
+const int LED_PIN = 5;
 const int BUZZ_PIN = 8;
-const int SERVO_PIN = 6;
+const int SERVO_PIN = 9;
 
+#if SERVO_ENABLED
 #include <Servo.h>
 Servo servo;
+#endif
 
 char state = 'M';
 int bpm = 72;
@@ -34,7 +43,10 @@ void setup() {
   pinMode(LED_PIN, OUTPUT);
   pinMode(BUZZ_PIN, OUTPUT);
   Serial.begin(115200);
-  if (SERVO_ENABLED) { servo.attach(SERVO_PIN); servo.write(0); }
+#if SERVO_ENABLED
+  servo.attach(SERVO_PIN);
+  servo.write(0);
+#endif
   // startup self-test: quick triple blink + beep = flashing worked
   for (int i = 0; i < 3; i++) { setLed(255); delay(120); setLed(0); delay(80); }
   tone(BUZZ_PIN, 660, 120);
@@ -50,7 +62,9 @@ void applyCommand(String cmd) {
   } else if (c == 'M' || c == 'P' || c == 'S' || c == 'R' || c == 'B') {
     state = c;
     noTone(BUZZ_PIN);
-    if (SERVO_ENABLED) servo.write(c == 'S' ? 90 : 0);
+#if SERVO_ENABLED
+    servo.write(c == 'S' ? 90 : 0); // stare turns the head toward you
+#endif
   }
   // anything else: ignored (never crash the body)
 }

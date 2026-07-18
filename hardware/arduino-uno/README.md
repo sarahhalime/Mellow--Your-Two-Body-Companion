@@ -1,36 +1,64 @@
-# arduino uno body — the backup brain
+# arduino uno body — MELLOW's body (primary)
 
-If the Pico (or its parts) can't be sorted, this is the same body on an Arduino
-UNO. Identical serial contract (`M/P/S/R/B/H<bpm>` @115200, docs/CONTRACTS.md),
-so the backend needs **zero changes** — worst case set `PICO_PORT` in `.env` if
-auto-detect doesn't spot the UNO.
+**This is the body we're building.** Our Pico shipped with no header pins
+soldered on, so nothing can connect to it without a soldering iron. The UNO has
+female headers built in — jumper wires push straight in, zero soldering.
 
-## Wiring (3 connections, breadboard from the Starter Kit)
+Identical serial contract to the Pico (`M/P/S/R/B/H<bpm>` @115200,
+docs/CONTRACTS.md), so the backend treats them the same. Serial auto-detect
+knows Arduino vendor ids; if it ever misses, set `PICO_PORT=/dev/tty.usbmodem…`
+in the root `.env`.
+
+## Wiring (3 connections)
 
 | Part | Arduino pin | Note |
 |---|---|---|
-| LED (long leg) | 9, through a 220–330 Ω resistor | short leg → GND |
-| Buzzer (+) | 8 | (−) → GND |
-| Servo signal (optional) | 6 | red → 5V, brown → GND; set `SERVO_ENABLED = true` |
+| LED (long leg) | **5**, through a 220–330 Ω resistor | short leg → GND |
+| Buzzer (+) | **8** | (−) → GND |
+| Servo signal (optional) | **9** | red → 5V, brown → GND; set `SERVO_ENABLED = true` |
 
-## Flash it
+Pins are deliberate: `tone()` owns Timer2 (no PWM on 3/11) and the Servo library
+owns Timer1 (no PWM on 9/10), so the LED sits on pin 5 where nothing can dim it.
 
-1. Install the Arduino IDE (arduino.cc), plug the UNO in over USB.
-2. Open `mellow_body/mellow_body.ino` → Board: **Arduino Uno** → Upload.
-3. Success = triple blink + beep on boot.
-4. Test in the IDE's Serial Monitor (115200 baud, line ending **Newline**):
-   type `R` → strobe; `H72` → heartbeat. **Close the Serial Monitor before
-   starting the backend** — only one program can hold the port.
+**Using the Grove kit's modules instead of loose parts:** push male jumper wires
+into the four holes of a Grove cable's connector, then module SIG → pin 5 (LED)
+or pin 8 (buzzer), VCC → 5V, GND → GND. Grove modules are 3.3–5V tolerant.
+Check the Qualcomm kit's "Port Adapter" first — it may take Grove cables directly.
 
-## Caveats
+## Flash it — one command (no IDE)
 
-- Single-color LED only (no RGB): states differ by brightness pattern, not color.
-- Untested-on-hardware as of writing (written as insurance before the board was
-  in hand) — the first person to flash it should run the serial test above and
-  fix anything weird. It's ~100 lines of plain Arduino C.
+```bash
+brew install arduino-cli && arduino-cli core install arduino:avr   # first time only
+bash hardware/arduino-uno/flash.sh                                 # compile + upload
+```
 
-## Using the Grove kit's LED/buzzer with the UNO
+It finds the board itself; pass the port explicitly if it can't
+(`bash hardware/arduino-uno/flash.sh /dev/tty.usbmodem14101`).
 
-Same jumper-into-Grove-cable trick as the Pico doc: module SIG → pin 9 (LED) /
-pin 8 (buzzer), VCC → 5V, GND → GND. Grove modules are 3.3–5V tolerant. Check
-the Qualcomm kit's "Port Adapter" first — it may connect Grove cables directly.
+**Or with the Arduino IDE:** open `mellow_body/mellow_body.ino` → Board:
+**Arduino Uno** → Upload.
+
+## Test it (30 seconds, do this before wiring anything else)
+
+Success on boot = **triple blink + beep**. Then:
+
+```bash
+arduino-cli monitor -p /dev/tty.usbmodem14101 -c baudrate=115200
+```
+
+Type `R` → red strobe + chirps · `H72` → heartbeat pulse · `M` → slow glow.
+(IDE equivalent: Serial Monitor at 115200, line ending **Newline**.)
+
+**Close the monitor before starting the backend** — only one program can hold
+the port. That single mistake is the #1 integration bug.
+
+## Notes
+
+- Single-color LED (no RGB): states differ by brightness/rhythm, not color. The
+  screen carries the color story; the body carries the pulse.
+- The UNO reboots each time the backend opens the port (normal Arduino
+  auto-reset). The backend waits ~2.2s, then replays the current state, so the
+  body always catches up to what the screen is doing.
+- Both builds are compile-verified (`arduino:avr:uno`): servo off = 23% flash,
+  servo on = 26%. Not yet run on a physical board — the first person to flash it
+  should do the serial test above.
