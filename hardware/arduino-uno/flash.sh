@@ -8,8 +8,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-FQBN=arduino:avr:uno
 SKETCH="${2:-mellow_body}"
+# classic UNO sketches build for avr; the UNO Q build needs the zephyr core
+case "$SKETCH" in
+  mellow_unoq) FQBN=arduino:zephyr:unoq ;;
+  *) FQBN=arduino:avr:uno ;;
+esac
 
 [ -d "$SKETCH" ] || {
   echo "No such sketch: $SKETCH"

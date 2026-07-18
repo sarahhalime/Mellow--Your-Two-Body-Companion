@@ -29,6 +29,44 @@ let lastStateChar = null;   // dedupe consecutive identical M/P/S/R/B
 let lastBpm = null;         // H resends only when the value changes
 let lastHSentAt = 0;
 
+// ---- upstream telemetry (Contract 2, body -> backend, optional) ----
+// Lines like  T:{"dist":57,"b1":0,...}  — anything else (boot logs, partial
+// lines, garbage) is silently ignored.
+let telemetryCb = null;
+let rxBuf = '';
+
+export function onTelemetry(cb) {
+  telemetryCb = cb;
+}
+
+function handleIncoming(chunk) {
+  rxBuf += chunk.toString('utf8');
+  if (rxBuf.length > 4096) rxBuf = rxBuf.slice(-1024); // runaway-noise guard
+  let nl;
+  while ((nl = rxBuf.indexOf('\n')) >= 0) {
+    const line = rxBuf.slice(0, nl).trim();
+    rxBuf = rxBuf.slice(nl + 1);
+    if (line.startsWith('T:')) {
+      try {
+        const t = JSON.parse(line.slice(2));
+        if (t && typeof t === 'object' && telemetryCb) telemetryCb(t);
+      } catch { /* garbled line — ignore per contract */ }
+      continue;
+    }
+    // Teammate sketch format (UNO Q, pre-contract): "Distance: 170.00 mm |
+    // Close: NO | Light: 2805.00 | Bright: YES" — accept it as telemetry too,
+    // so the board is useful without reflashing anyone's work.
+    const m = line.match(/Distance:\s*([\d.]+)\s*mm/i);
+    if (m && telemetryCb) {
+      const lm = line.match(/Light:\s*([\d.]+)/i);
+      telemetryCb({
+        dist: Math.round(Number(m[1]) / 10),
+        light: lm ? Math.round(Number(lm[1])) : -1,
+      });
+    }
+  }
+}
+
 // The true current pose, independent of the dedupe caches above — this is what
 // gets replayed to the Pico after a reconnect so the body doesn't sit in its
 // boot-default meditate.
@@ -61,6 +99,8 @@ async function tryConnect() {
       portPath = path;
       lastStateChar = null;
       lastBpm = null;
+      rxBuf = '';
+      candidate.on('data', handleIncoming);
       log('pico', `connected on ${path} @ ${BAUD} (settling ${SETTLE_MS}ms)`);
       // Replay the current pose once the board is past any reset, so the body
       // snaps to reality instead of sitting in its boot-default state.

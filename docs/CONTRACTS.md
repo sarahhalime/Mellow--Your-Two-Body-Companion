@@ -53,6 +53,26 @@ tell them apart. One command per line (`\n`-terminated ASCII):
 
 Unknown lines are ignored by the Pico (never crash the body).
 
+### Body → backend (upstream, same serial port — OPTIONAL)
+
+A body with sensors (the UNO Q + Modulino build) may emit telemetry lines
+~2×/second; a silent body is fully valid, and the backend ignores any line that
+isn't a well-formed `T:{...}` (boot logs, noise, partial lines — symmetry with
+the body's own unknown-input rule):
+
+```
+T:{"dist":57,"b1":0,"b2":0,"b3":1,"light":312}
+```
+
+- `dist` — cm to nearest object, `-1` = no reading. Backend derives presence
+  (`person = dist < 100`) and feeds sensor ingest as source `"body"` — ONLY
+  while no camera source has been seen for 3 s, and it never sets `phone`.
+  Camera detections always outrank the distance sensor.
+- `b1/b2/b3` — momentary button states (1 = held). Backend acts on press edges:
+  **b1** session start/end · **b2** breathe start/stop · **b3** rampage
+  override on/off (physical demo insurance).
+- `light` — raw ambient 0–1023, journaled only for now.
+
 ## Contract 3 — Backend ⇄ frontend (`/ws/ui`)
 
 ### Backend → frontend

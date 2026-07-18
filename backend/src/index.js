@@ -18,6 +18,7 @@ import { resolveCommand } from './commandIntent.js';
 import * as sessionLog from './sessionLog.js';
 import * as history from './history.js';
 import * as focusGuard from './focusGuard.js';
+import * as bodyInput from './bodyInput.js';
 import { pomodoro } from './pomodoro.js';
 
 // A flaky sensor packet or serial hiccup must never take down the demo.
@@ -99,6 +100,7 @@ server.on('error', (err) => {
 // ---- boot ----
 pico.start();
 sensor.start();
+bodyInput.start(stateMachine);
 vitals.start();
 stateMachine.start();
 // Focus guard reads session goal + pomodoro phase through this provider so the
