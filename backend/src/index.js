@@ -20,6 +20,7 @@ import * as history from './history.js';
 import * as focusGuard from './focusGuard.js';
 import * as bodyInput from './bodyInput.js';
 import { pomodoro } from './pomodoro.js';
+import { registerFrameServer } from './vision/qnxGemini.js';
 
 // A flaky sensor packet or serial hiccup must never take down the demo.
 process.on('uncaughtException', (err) => log('fatal', `uncaught: ${err.stack || err}`));
@@ -69,6 +70,11 @@ app.get('/api/session/log', (req, res) => {
 
 // Cross-session memory (Atlas, JSONL fallback): /api/history, /api/history/subjects
 history.mount(app);
+
+// QNX → Gemini vision: the Pi POSTs desk clips to /frame, Gemini decides
+// person/phone, verdict flows into the same sensor ingest as the UDP detectors.
+// Gated on an active session so idle clips cost nothing.
+registerFrameServer(app, { isActive: () => stateMachine.session.active });
 
 // ---- one WebSocketServer, upgrade-routed by pathname ----
 const server = http.createServer(app);

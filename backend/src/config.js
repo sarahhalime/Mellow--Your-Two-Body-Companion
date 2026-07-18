@@ -41,5 +41,9 @@ export const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5-
 
 // ---- sponsor integrations (all optional; dormant without keys) ----
 export const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
-export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// 'latest' alias stays valid as Google rotates models (avoids 404s when a
+// pinned id is retired). 'lite' has far higher free-tier limits than plain
+// flash — important for the ~1 clip/few-seconds vision polling, which otherwise
+// hits 429 quota errors fast. Override with GEMINI_MODEL in .env if needed.
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
 export const MONGODB_URI = process.env.MONGODB_URI || '';
