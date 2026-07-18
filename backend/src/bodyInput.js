@@ -8,9 +8,16 @@ import { log } from './log.js';
 
 const PRESENCE_CM = 100; // closer than this = someone is at the desk
 
+// button 3 (rampage) must be HELD ~1s — telemetry arrives ~450ms apart, so two
+// consecutive pressed frames ≈ a deliberate hold. A brush while carrying the
+// board armed a latched rampage once; never again.
+const B3_HOLD_FRAMES = 2;
+
 export function start(stateMachine) {
   const prev = { b1: 0, b2: 0, b3: 0 };
   let overrideOn = false;
+  let b3Held = 0;
+  let b3Fired = false;
 
   onTelemetry((t) => {
     // distance -> presence (camera sources outrank inside ingestBody)
@@ -33,11 +40,18 @@ export function start(stateMachine) {
       log('body', `button 2 → breathe ${breathing ? 'stop' : 'start'}`);
       sessionLog.add({ type: 'button', btn: 2 });
     }
-    if (pressed('b3')) {
-      overrideOn = !overrideOn;
-      stateMachine.setOverride(overrideOn ? 'RAMPAGE' : null);
-      log('body', `button 3 → rampage override ${overrideOn ? 'ON' : 'off'}`);
-      sessionLog.add({ type: 'button', btn: 3 });
+    if (t.b3 === 1) {
+      b3Held += 1;
+      if (b3Held >= B3_HOLD_FRAMES && !b3Fired) {
+        b3Fired = true;
+        overrideOn = !overrideOn;
+        stateMachine.setOverride(overrideOn ? 'RAMPAGE' : null);
+        log('body', `button 3 held → rampage override ${overrideOn ? 'ON' : 'off'}`);
+        sessionLog.add({ type: 'button', btn: 3 });
+      }
+    } else if (typeof t.b3 === 'number') {
+      b3Held = 0;
+      b3Fired = false;
     }
 
     for (const k of ['b1', 'b2', 'b3']) {
