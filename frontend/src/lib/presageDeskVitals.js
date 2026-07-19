@@ -22,6 +22,13 @@ import { useEffect, useRef } from 'react'
 // worse than a slightly-late "away".
 const AWAY_GRACE_MS = 10000
 const PRESENT_CONFIRM_MS = 3000
+// A transient fps dip (something briefly starving the CPU) kills the
+// underlying calculator graph with a fatal `error` event -- the SDK doesn't
+// recover on its own, and every frame submitted afterward is silently
+// dropped ("Cannot submit frames unless processing is active") for the rest
+// of the session. Wait this long, then tear down and relaunch a fresh graph
+// rather than leaving vitals + presence dark until the app is restarted.
+const RESTART_DELAY_MS = 2000
 
 export function usePresageDeskVitals(onPresenceChange) {
   const onPresenceChangeRef = useRef(onPresenceChange)
@@ -31,8 +38,11 @@ export function usePresageDeskVitals(onPresenceChange) {
     if (!window.mellowDesk?.getPresageApiKey) return
     let cancelled = false
     let sdk = null
+    let restarting = false
 
     // Debounce state for the validationStatus -> away/present edge signal.
+    // Survives an internal restart on purpose (a graph crash isn't a real
+    // presence change).
     let noFaceSince = null
     let presentSince = null
     let away = false
@@ -58,49 +68,64 @@ export function usePresageDeskVitals(onPresenceChange) {
       ])
       if (cancelled) return
 
-      sdk = new SmartSpectraSDK({
-        apiKey,
-        requestedMetrics: [...breathingMetrics, ...cardioMetrics],
-      })
+      function launch() {
+        sdk = new SmartSpectraSDK({
+          apiKey,
+          requestedMetrics: [...breathingMetrics, ...cardioMetrics],
+        })
 
-      sdk.on('metrics', (buf) => {
-        const m = decodeMetrics(buf)
-        const bpm = m.cardio?.pulseRate?.at(-1)?.value
-        const rr = m.breathing?.rate?.at(-1)?.value
-        const hrv = m.cardio?.hrv?.at(-1)?.rmssd
-        if (typeof bpm !== 'number') return
+        sdk.on('metrics', (buf) => {
+          const m = decodeMetrics(buf)
+          const bpm = m.cardio?.pulseRate?.at(-1)?.value
+          const rr = m.breathing?.rate?.at(-1)?.value
+          const hrv = m.cardio?.hrv?.at(-1)?.rmssd
+          if (typeof bpm !== 'number') return
 
-        fetch('/api/vitals/presage', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ bpm, rr, hrv }),
-        }).catch(() => {}) // backend down: vitals.js just shows stale, never crash the overlay
-      })
+          fetch('/api/vitals/presage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ bpm, rr, hrv }),
+          }).catch(() => {}) // backend down: vitals.js just shows stale, never crash the overlay
+        })
 
-      sdk.on('validationStatus', (code, _ts, hint) => {
-        if (hint) console.log('[presage]', hint)
+        sdk.on('validationStatus', (code, _ts, hint) => {
+          if (hint) console.log('[presage]', hint)
 
-        const now = Date.now()
-        if (code === 1) { // kNoFaceFound -- the only code that means absence
-          presentSince = null
-          noFaceSince ??= now
-        } else {
-          noFaceSince = null
-          presentSince ??= now
-        }
+          const now = Date.now()
+          if (code === 1) { // kNoFaceFound -- the only code that means absence
+            presentSince = null
+            noFaceSince ??= now
+          } else {
+            noFaceSince = null
+            presentSince ??= now
+          }
 
-        if (!away && noFaceSince && now - noFaceSince >= AWAY_GRACE_MS) {
-          away = true
-          onPresenceChangeRef.current?.('away')
-        } else if (away && presentSince && now - presentSince >= PRESENT_CONFIRM_MS) {
-          away = false
-          onPresenceChangeRef.current?.('present')
-        }
-      })
-      sdk.on('error', (code, message) => {
-        console.error('[presage] error', code, message)
-      })
+          if (!away && noFaceSince && now - noFaceSince >= AWAY_GRACE_MS) {
+            away = true
+            onPresenceChangeRef.current?.('away')
+          } else if (away && presentSince && now - presentSince >= PRESENT_CONFIRM_MS) {
+            away = false
+            onPresenceChangeRef.current?.('present')
+          }
+        })
+        sdk.on('error', (code, message) => {
+          console.error('[presage] error', code, message)
+          if (cancelled || restarting) return
+          restarting = true
+          console.warn(`[presage] processing graph died -- relaunching in ${RESTART_DELAY_MS}ms`)
+          sdk.destroy()
+          setTimeout(() => {
+            restarting = false
+            if (cancelled) return
+            launch()
+            sdk.start().catch((err) => console.error('[presage] restart failed:', err))
+          }, RESTART_DELAY_MS)
+        })
 
+        return sdk
+      }
+
+      launch()
       try {
         await sdk.start()
       } catch (err) {

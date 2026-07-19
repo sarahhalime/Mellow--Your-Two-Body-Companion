@@ -97,6 +97,41 @@ body {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
 }
 
+/* ---------- auth gate ---------- */
+
+.auth-gate,
+.auth-gate-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-gate-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 40px 44px;
+  text-align: center;
+}
+
+.auth-gate-sub {
+  color: var(--ink-dim);
+  font-size: 13px;
+  margin: 0;
+}
+
+.auth-gate-error {
+  color: var(--red);
+  font-size: 12px;
+  margin: 0;
+}
+
+.auth-gate-actions {
+  display: flex;
+  gap: 10px;
+}
+
 /* ---------- top bar ---------- */
 
 .top-bar {
