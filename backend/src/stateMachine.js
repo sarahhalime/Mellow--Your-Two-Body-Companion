@@ -54,6 +54,7 @@ class StateMachine extends EventEmitter {
     this.stress = false;      // "breathe with me" prompt condition met
     this.phoneSince = null;   // when the phone became continuously visible
     this.rampageStartedAt = 0;
+    this.rampageCause = null;      // 'away' | 'phone' — which crime triggered the current RAMPAGE
     this.stressSince = null;
     this.awaySince = null;         // when the current away period started (for awaySeconds)
     this.awayRampageSince = null;  // short confirm timer before an away RAMPAGE
@@ -133,6 +134,17 @@ class StateMachine extends EventEmitter {
     }
     this.awayRampageSince = null;
 
+    // Away-triggered RAMPAGE has no phone sensor to tell it "the crime is
+    // over" — session.away clearing (setPresence(false), above) is itself
+    // the all-clear, so resolve it here instead of falling into the
+    // sensor-freeze guard below, which would hold RAMPAGE forever whenever
+    // no phone sensor is connected (desk-mode SmartSpectra only reports
+    // face-presence, not phone-in-frame).
+    if (this.state === 'RAMPAGE' && this.rampageCause === 'away') {
+      if (Date.now() - this.rampageStartedAt < RAMPAGE_MIN_MS) return 'RAMPAGE';
+      return 'HEARTBEAT';
+    }
+
     const sensor = sensorCurrent();
     const dockKnown = this.prefs.phoneStand && this.docked !== null;
     const undocked = this.prefs.phoneStand && this.docked === false;
@@ -175,6 +187,7 @@ class StateMachine extends EventEmitter {
       this.rampageStartedAt = Date.now();
       // Away-triggered rampage is a distinct cause from a phone grab — keep
       // the counters/journal separate so history can tell them apart later.
+      this.rampageCause = this.session.away ? 'away' : 'phone';
       if (this.session.away) {
         log('state', 'rampage: user is away from the desk');
       } else {

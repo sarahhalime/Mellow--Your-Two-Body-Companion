@@ -2,10 +2,14 @@
 // you're focused. Changes go to the backend as {type:'prefs', prefs:{...}} and
 // broadcast back to every window (this tab AND the desk overlay stay in sync).
 
+import { useAuth0 } from '@auth0/auth0-react'
+
 const SIZE_MIN = 0.5 // small
 const SIZE_MAX = 1.0 // medium
 
 export default function Settings({ open, onClose, prefs, send }) {
+  const { user, logout } = useAuth0()
+
   if (!open) return null
 
   const blobSize = prefs?.blobSize ?? 1
@@ -90,6 +94,15 @@ export default function Settings({ open, onClose, prefs, send }) {
           Off
         </button>
       </div>
+
+      <div className="settings-label settings-group-title">Account</div>
+      <p className="settings-sub">Signed in as {user?.email}</p>
+      <button
+        className="btn btn-tiny btn-danger-soft"
+        onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}
+      >
+        Logout
+      </button>
     </aside>
   )
 }
