@@ -56,13 +56,13 @@ export default function FocusGuard({ data, nag, send }) {
             className="fg-input"
             autoFocus
             value={draft}
-            placeholder="CSC207 assignment 3"
+            placeholder="e.g. coding, essay…"
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') { setEditing(false); setDraft('') }
             }}
           />
-          <button className="btn btn-primary btn-tiny" type="submit">set</button>
+          <button className="btn btn-primary btn-tiny" type="submit">Set</button>
         </form>
       ) : (
         <div className={`fg-chip glass ${dotClass}`}>
