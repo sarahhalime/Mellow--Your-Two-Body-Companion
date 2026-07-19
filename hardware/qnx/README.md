@@ -114,3 +114,20 @@ Commands that actually worked (paste them here so Sunday-morning-you can rerun t
 ```bash
 # ...
 ```
+
+## Live demo procedure (as of Sat night — the working flow)
+
+The Pi doesn't emit detection labels; it POSTs short desk clips to the backend's
+`/frame` endpoint and **Gemini judges phone usage** (backend/src/vision/qnxGemini.js).
+
+1. Put the demo laptop on **Sudrisha's hotspot** (same network as the Pi — its
+   demo IP there is `172.20.10.14`).
+2. SSH to the Pi: `ssh qnxuser@172.20.10.14` (password: `qnxuser` — the QNX
+   image default).
+3. On the Pi: `./sender.sh` (posts clips to the laptop's `/frame`).
+4. On the laptop: `npm run dev` (and `npm run desk` if you want the overlay).
+5. **Start a session** — clips are dropped without an active session (cost
+   guard), so the camera only "sees" once you're in a focus session.
+
+If the laptop's hotspot IP changes, update the target inside the Pi's
+`sender.sh` (`ipconfig getifaddr en0` on the Mac tells you the new one).
