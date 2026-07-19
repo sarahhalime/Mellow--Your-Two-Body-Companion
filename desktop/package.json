@@ -5,7 +5,8 @@
   "description": "transparent always-on-top shell that lets mellow roam the whole screen",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "prime-camera": "electron prime-camera.js"
   },
   "dependencies": {
     "@smartspectra/node-sdk": "^3.2.1",
