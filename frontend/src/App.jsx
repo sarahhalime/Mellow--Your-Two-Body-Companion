@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import { useMellowSocket } from './lib/ws.js'
 import { usePresageDeskVitals } from './lib/presageDeskVitals.js'
-import { speak } from './lib/coach.js'
+import { speak, clearQueue } from './lib/coach.js'
 import Blob from './components/Blob.jsx'
 import DeskStage from './components/DeskStage.jsx'
 import StatusPills from './components/StatusPills.jsx'
@@ -135,6 +135,10 @@ export default function App() {
     const prev = prevState.current
     if (state === 'BREATHE' && prev !== 'BREATHE') {
       breatheT0.current = performance.now()
+      // Drop anything still queued (e.g. the session's "Focused. Good.") so the
+      // exercise doesn't open with a line about the state we just left. Queue
+      // only — cancelling the engine here wedged Chrome's synth.
+      clearQueue()
     }
     // entering RAMPAGE fires the chosen audio (beep or a shuffled brain-rot
     // clip). 15s cooldown so flapping can't spam it.

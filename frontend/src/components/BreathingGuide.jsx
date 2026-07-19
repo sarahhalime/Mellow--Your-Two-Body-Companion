@@ -4,10 +4,11 @@ import { speak, stopSpeaking } from '../lib/coach.js'
 
 // Fullscreen breathing overlay, shown while state === BREATHE.
 // Ring expands 4s / contracts 4s on the same clock the blob uses (breatheT0),
-// and the coach speaks a rotating calm line at each phase change.
-
-const IN_LINES = ['Breathe in… slowly', 'In… through your nose', "You're okay. In…"]
-const OUT_LINES = ['And out… let it go', 'Out… nice and slow', 'Release it… out']
+// and the coach calls the phase out loud on EVERY boundary, for as long as the
+// exercise runs — only "I'm calm now" (or Escape) stops it. The wording rotates
+// so it doesn't get grating over a long sit.
+const IN_LINES = ['Breathe in', 'Breathe in… slowly', 'In… through your nose']
+const OUT_LINES = ['Breathe out', 'And out… let it go', 'Out… nice and slow']
 
 export default function BreathingGuide({ breatheT0, send }) {
   const ringRef = useRef(null)
