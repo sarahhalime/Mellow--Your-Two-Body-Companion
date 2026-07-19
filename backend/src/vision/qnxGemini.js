@@ -8,7 +8,7 @@
 //
 // Enable by setting GEMINI_API_KEY (+ optional GEMINI_MODEL) in the repo .env.
 import express from 'express';
-import { GEMINI_API_KEY, GEMINI_MODEL } from '../config.js';
+import { GEMINI_API_KEY, GEMINI_VISION_MODEL as GEMINI_MODEL } from '../config.js';
 import * as sensor from '../sensorIngest.js';
 import { log } from '../log.js';
 
@@ -70,10 +70,14 @@ export async function analyzeClip(buffer) {
               { inline_data: { mime_type: 'video/mp4', data: base64 } },
               {
                 text:
-                  'You are a focus monitor watching a short clip of someone at their desk. ' +
-                  'Decide two things: is a PERSON visible, and is that person looking at, ' +
-                  'holding, or using a PHONE (a mobile phone in their hand or raised to view)? ' +
-                  'A phone lying untouched on the desk does NOT count. ' +
+                  'You are a focus monitor watching a short, low-resolution clip of someone ' +
+                  'at their desk. Look closely at their hands and face. Answer two things: ' +
+                  '(1) is a PERSON visible? (2) is that person holding, touching, looking at, ' +
+                  'or using a PHONE — any smartphone or mobile device in their hand or raised ' +
+                  'toward their face? If a phone-like device is clearly in their hand or being ' +
+                  'looked at, answer phone:true even if the clip is small, blurry, or brief. ' +
+                  'Only answer phone:false when there is plainly no phone in use (a phone lying ' +
+                  'flat on the desk untouched also counts as false). ' +
                   'Reply with STRICT JSON only, no code fences, exactly:\n' +
                   '{"person": <true|false>, "phone": <true|false>, "conf": <number 0..1>}',
               },

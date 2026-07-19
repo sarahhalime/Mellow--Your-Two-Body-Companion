@@ -57,4 +57,9 @@ export const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 // flash — important for the ~1 clip/few-seconds vision polling, which otherwise
 // hits 429 quota errors fast. Override with GEMINI_MODEL in .env if needed.
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
+// Vision (QNX clip → phone detection) needs a STRONGER model than the cheap text
+// tasks — 'lite' misses a small phone in a short low-res clip and returns false.
+// Full flash resolves it far better; the clip polling is throttled/session-gated
+// so the extra cost is bounded. Override with GEMINI_VISION_MODEL in .env.
+export const GEMINI_VISION_MODEL = process.env.GEMINI_VISION_MODEL || 'gemini-flash-latest';
 export const MONGODB_URI = process.env.MONGODB_URI || '';
