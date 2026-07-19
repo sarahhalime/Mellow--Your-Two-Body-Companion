@@ -75,17 +75,17 @@ class Vitals extends EventEmitter {
   }
 
   mockTick() {
-    // The golden-path arc: rampage pushes bpm up; HEARTBEAT *holds* it high
-    // (>= 85, so the stress prompt reliably fires) until breathing starts;
-    // BREATHE brings it down ~1 bpm/s (calm < 75 in about two breath cycles);
-    // everything else drifts gently back to baseline — no hard clamp cliffs.
-    const stressed = this.state === 'RAMPAGE' || this.state === 'HEARTBEAT';
-
+    // The golden-path arc: RAMPAGE pushes bpm up; HEARTBEAT then eases it back
+    // DOWN toward calm over ~10s, so the creature auto-recovers to MEDITATE on
+    // its own (breathing just gets there faster); BREATHE brings it down ~1
+    // bpm/s; everything else drifts gently to baseline — no hard clamp cliffs.
     let next = this.bpm;
     if (this.state === 'BREATHE') {
       next += (66 - next) * 0.02 - 0.9;
-    } else if (stressed) {
+    } else if (this.state === 'RAMPAGE') {
       next += (91 - next) * 0.18 + (Math.random() - 0.5);
+    } else if (this.state === 'HEARTBEAT') {
+      next += (66 - next) * 0.06 - 0.7; // settle below calm (< 75) in ~10s
     } else {
       next += (72 - next) * 0.04 + (Math.random() - 0.5) * 1.2;
     }

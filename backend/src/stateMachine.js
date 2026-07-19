@@ -162,7 +162,12 @@ class StateMachine extends EventEmitter {
       if (Date.now() - this.rampageStartedAt < RAMPAGE_MIN_MS) return 'RAMPAGE';
       return 'HEARTBEAT';                            // phone gone after rampage
     }
-    if (this.state === 'HEARTBEAT') return 'HEARTBEAT'; // hold until breathe / phone / session end
+    if (this.state === 'HEARTBEAT') {
+      // Auto-recover: once the heart settles below calm, ease back to yellow on
+      // our own — breathing just gets there faster. Stays in HEARTBEAT while the
+      // rate is still elevated (so the "breathe with me" prompt can still fire).
+      return this.bpm < CALM_BPM ? 'MEDITATE' : 'HEARTBEAT';
+    }
     return 'MEDITATE';
   }
 
