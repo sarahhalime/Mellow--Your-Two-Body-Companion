@@ -95,14 +95,18 @@ export default function Settings({ open, onClose, prefs, send }) {
         </button>
       </div>
 
-      <div className="settings-label settings-group-title">Account</div>
-      <p className="settings-sub">Signed in as {user?.email}</p>
-      <button
-        className="btn btn-tiny btn-danger-soft"
-        onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}
-      >
-        Logout
-      </button>
+      {user && (
+        <>
+          <div className="settings-label settings-group-title">Account</div>
+          <p className="settings-sub">Signed in as {user.email}</p>
+          <button
+            className="btn btn-tiny btn-danger-soft"
+            onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}
+          >
+            Logout
+          </button>
+        </>
+      )}
     </aside>
   )
 }
