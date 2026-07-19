@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   TICK_MS, PEEK_MS, STARE_MS, RAMPAGE_MIN_MS,
-  STRESS_BPM, STRESS_HOLD_MS, CALM_BPM, AWAY_RAMPAGE_MS,
+  STRESS_BPM, STRESS_HOLD_MS, CALM_BPM, AWAY_RAMPAGE_MS, HEARTBEAT_MAX_MS,
 } from './config.js';
 import { current as sensorCurrent } from './sensorIngest.js';
 import * as pico from './picoSerial.js';
@@ -54,6 +54,7 @@ class StateMachine extends EventEmitter {
     this.stress = false;      // "breathe with me" prompt condition met
     this.phoneSince = null;   // when the phone became continuously visible
     this.rampageStartedAt = 0;
+    this.heartbeatStartedAt = 0;   // when HEARTBEAT began (for the recovery timeout)
     this.rampageCause = null;      // 'away' | 'phone' — which crime triggered the current RAMPAGE
     this.stressSince = null;
     this.awaySince = null;         // when the current away period started (for awaySeconds)
@@ -86,6 +87,12 @@ class StateMachine extends EventEmitter {
 
   onBpm(bpm) {
     this.bpm = bpm;
+    // Track the session's highest heart rate. Journal each NEW peak so history
+    // stores the true max even between the periodic 30s bpm samples.
+    if (this.session.active && typeof bpm === 'number' && bpm > (this.session.peakBpm ?? 0)) {
+      this.session.peakBpm = bpm;
+      sessionLog.add({ type: 'bpm', bpm });
+    }
     if (this.state === 'HEARTBEAT') {
       pico.send(`H${bpm}`); // picoSerial dedupes + rate-limits
       // Stress: bpm >= 85 held for 3s -> frontend shows the breathe prompt.
@@ -142,7 +149,9 @@ class StateMachine extends EventEmitter {
     // face-presence, not phone-in-frame).
     if (this.state === 'RAMPAGE' && this.rampageCause === 'away') {
       if (Date.now() - this.rampageStartedAt < RAMPAGE_MIN_MS) return 'RAMPAGE';
-      return 'HEARTBEAT';
+      // Walking away isn't a heart-rate event — go straight back to calm yellow,
+      // not into the HEARTBEAT recovery flow (which is for phone-grab stress).
+      return 'MEDITATE';
     }
 
     const sensor = sensorCurrent();
@@ -178,7 +187,11 @@ class StateMachine extends EventEmitter {
       // Auto-recover: once the heart settles below calm, ease back to yellow on
       // our own — breathing just gets there faster. Stays in HEARTBEAT while the
       // rate is still elevated (so the "breathe with me" prompt can still fire).
-      return this.bpm < CALM_BPM ? 'MEDITATE' : 'HEARTBEAT';
+      // Safety timeout: with real Presage HR (which may never dip below calm, or
+      // go unread when the face is gone), never let HEARTBEAT stick forever.
+      const settled = this.bpm < CALM_BPM;
+      const timedOut = this.heartbeatStartedAt && Date.now() - this.heartbeatStartedAt > HEARTBEAT_MAX_MS;
+      return settled || timedOut ? 'MEDITATE' : 'HEARTBEAT';
     }
     return 'MEDITATE';
   }
@@ -200,6 +213,7 @@ class StateMachine extends EventEmitter {
         sessionLog.add({ type: 'phoneGrab', count: this.session.phoneGrabs });
       }
     }
+    if (next === 'HEARTBEAT') this.heartbeatStartedAt = Date.now();
     if (next !== 'HEARTBEAT') {
       this.stress = false;
       this.stressSince = null;
@@ -237,7 +251,7 @@ class StateMachine extends EventEmitter {
     }
     this.session = {
       active: true, startedAt: Date.now(), phoneGrabs: 0, goal: '',
-      away: false, awaySeconds: 0, awayCount: 0,
+      away: false, awaySeconds: 0, awayCount: 0, peakBpm: 0,
     };
     this.breathing = false;
     this.phoneSince = null;

@@ -19,8 +19,9 @@ import { useEffect, useRef } from 'react'
 // under imperfect conditions). Fires only on edge transitions, never per
 // frame. Grace periods are intentionally asymmetric: slow (10s) to declare
 // "left", quick (3s) to declare "back" — a stale "still away" reads far
-// worse than a slightly-late "away".
-const AWAY_GRACE_MS = 10000
+// worse than a slightly-late "away". (Shortened for the demo — snappier
+// "walk away → rampage" reaction; raise if genuine coffee-runs trip it.)
+const AWAY_GRACE_MS = 4000
 const PRESENT_CONFIRM_MS = 3000
 // A transient fps dip (something briefly starving the CPU) kills the
 // underlying calculator graph with a fatal `error` event -- the SDK doesn't
@@ -62,16 +63,19 @@ export function usePresageDeskVitals(onPresenceChange) {
       // which breaks when Vite bundles it for this browser-side renderer.
       // '/renderer' and '/messages' both re-export from the same plain
       // constants/generated-proto modules, so they stay bundler-safe.
-      const [{ SmartSpectraSDK, breathingMetrics, cardioMetrics }, { decodeMetrics }] = await Promise.all([
+      const [{ SmartSpectraSDK, cardioMetrics }, { decodeMetrics }] = await Promise.all([
         import('@smartspectra/node-sdk/renderer'),
         import('@smartspectra/node-sdk/messages'),
       ])
       if (cancelled) return
 
       function launch() {
+        // Cardio-only (heart rate + HRV). Requesting breathing metrics forces a
+        // "place more of the chest in view" validation gate that blocks readings
+        // at a normal desk distance; heart rate locks onto just the face.
         sdk = new SmartSpectraSDK({
           apiKey,
-          requestedMetrics: [...breathingMetrics, ...cardioMetrics],
+          requestedMetrics: [...cardioMetrics],
         })
 
         sdk.on('metrics', (buf) => {

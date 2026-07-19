@@ -76,6 +76,7 @@ export default function Dashboard({ open, onClose, data }) {
   const sparkRef = useRef([])
 
   const bpm = data?.bpm ?? data?.vitals?.bpm ?? null
+  const peakBpm = sparkRef.current.length ? Math.max(...sparkRef.current) : null
   const session = data?.session
   const det = data?.detections
   const hw = data?.hardware
@@ -166,19 +167,28 @@ export default function Dashboard({ open, onClose, data }) {
           <div className="dash-section-title">vitals</div>
           <div className="dash-vitals">
             <div className="dash-bpm">
-              <span className="dash-bpm-number">{bpm ?? '—'}</span>
-              <span className="dash-bpm-unit">bpm</span>
+              {vitals?.measuring ? (
+                <span className="dash-bpm-measuring">measuring…</span>
+              ) : (
+                <>
+                  <span className="dash-bpm-number">{bpm ?? '—'}</span>
+                  <span className="dash-bpm-unit">bpm</span>
+                </>
+              )}
             </div>
             <div className="dash-vitals-side">
-              <span className="provider-tag">{vitals?.provider ?? 'offline'}</span>
+              <span className="provider-tag">
+                {vitals?.provider ?? 'offline'}
+                {vitals?.measuring ? ' · warming up (~30s)' : ''}
+              </span>
               <Sparkline samples={sparkRef.current} />
             </div>
           </div>
           {vitals?.provider === 'presage' && (
             <div className="dash-stats dash-stats-2">
               <div className="dash-stat">
-                <span className="dash-stat-value">{vitals.rr ?? '—'}</span>
-                <span className="dash-stat-label">breathing rpm</span>
+                <span className="dash-stat-value">{peakBpm ?? '—'}</span>
+                <span className="dash-stat-label">peak bpm</span>
               </div>
               <div className="dash-stat">
                 <span className="dash-stat-value">{vitals.hrv ?? '—'}</span>

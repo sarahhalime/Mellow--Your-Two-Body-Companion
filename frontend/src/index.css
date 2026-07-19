@@ -799,6 +799,19 @@ html.desk-mode body {
   color: var(--ink-dim);
 }
 
+/* presage ~30s face warmup, before the first real reading */
+.dash-bpm-measuring {
+  font-size: 22px;
+  font-weight: 200;
+  color: var(--ink-dim);
+  letter-spacing: 0.02em;
+  animation: measuring-pulse 1.6s ease-in-out infinite;
+}
+@keyframes measuring-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
 .dash-vitals-side {
   display: flex;
   flex-direction: column;

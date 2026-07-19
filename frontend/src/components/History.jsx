@@ -23,14 +23,20 @@ function sentimentColor(s) {
   return s >= 0.15 ? 'var(--green)' : s <= -0.15 ? 'var(--red)' : 'var(--amber)'
 }
 
+// heart-rate intensity as a 0..100 bar: 60bpm floor → 180bpm full
+function bpmPct(bpm) {
+  if (typeof bpm !== 'number') return 0
+  return Math.max(2, Math.min(100, Math.round(((bpm - 60) / 120) * 100)))
+}
+
 function headline(subjects) {
   const top = subjects[0]
   if (!top) return null
   const bits = []
-  if (typeof top.avgBpm === 'number') bits.push(`${top.avgBpm} avg bpm`)
   bits.push(`${top.sessions} session${top.sessions === 1 ? '' : 's'}`)
+  if (typeof top.avgBpm === 'number') bits.push(`${top.avgBpm} avg bpm`)
   if (top.phoneGrabs > 0) bits.push(`${top.phoneGrabs} phone grab${top.phoneGrabs === 1 ? '' : 's'}`)
-  return { subject: top.subject, detail: bits.join(' · ') }
+  return { subject: top.subject, peak: top.maxBpm, detail: bits.join(' · ') }
 }
 
 export default function History({ open, onClose }) {
@@ -59,7 +65,9 @@ export default function History({ open, onClose }) {
 
   if (!open) return null
 
-  const head = headline(subjects)
+  // Rank subjects by highest heart rate reached (peak bpm), not stress score.
+  const ranked = [...subjects].sort((a, b) => (b.maxBpm ?? -1) - (a.maxBpm ?? -1))
+  const head = headline(ranked)
   const empty = !loading && sessions.length === 0
 
   return (
@@ -84,30 +92,35 @@ export default function History({ open, onClose }) {
         {!loading && head && (
           <section className="hist-section">
             <div className="hist-headline">
-              You&apos;re most stressed doing <b>{head.subject}</b>
-              <span className="hist-headline-detail">{head.detail}</span>
+              Your heart races hardest doing <b>{head.subject}</b>
+              <span className="hist-headline-detail">
+                {typeof head.peak === 'number' ? `${head.peak} peak bpm · ` : ''}{head.detail}
+              </span>
             </div>
           </section>
         )}
 
-        {!loading && subjects.length > 0 && (
+        {!loading && ranked.length > 0 && (
           <section className="hist-section">
-            <div className="hist-section-title">by subject</div>
-            {subjects.map((s) => (
+            <div className="hist-section-title">by subject · peak heart rate</div>
+            {ranked.map((s) => (
               <div key={s.subject} className="hist-subject">
                 <div className="hist-subject-top">
                   <span className="hist-subject-name">{s.subject}</span>
-                  <span className="hist-subject-score">{s.stressScore}</span>
+                  <span className="hist-subject-score">
+                    {typeof s.maxBpm === 'number' ? s.maxBpm : '—'}
+                    <small className="hist-score-unit"> peak</small>
+                  </span>
                 </div>
                 <span className="hist-bar">
-                  <span className="hist-bar-fill" style={{ width: `${Math.max(2, s.stressScore)}%` }} />
+                  <span className="hist-bar-fill" style={{ width: `${bpmPct(s.maxBpm)}%` }} />
                 </span>
                 <div className="hist-subject-meta">
                   <span>{s.sessions} session{s.sessions === 1 ? '' : 's'}</span>
                   <span>{fmtDuration(s.totalFocusMs)} focus</span>
-                  <span>{typeof s.avgBpm === 'number' ? `${s.avgBpm} bpm` : 'no bpm'}</span>
-                  {typeof s.avgRr === 'number' && <span>{s.avgRr} rpm</span>}
+                  {typeof s.avgBpm === 'number' && <span>{s.avgBpm} avg bpm</span>}
                   {typeof s.avgHrv === 'number' && <span>hrv {s.avgHrv}</span>}
+                  <span>stress {s.stressScore}</span>
                   <span style={{ color: sentimentColor(s.avgSentiment) }}>
                     {typeof s.avgSentiment === 'number' ? `mood ${s.avgSentiment.toFixed(2)}` : 'no mood'}
                   </span>
@@ -132,8 +145,8 @@ export default function History({ open, onClose }) {
                 <div className="hist-session-meta">
                   <span>{fmtDuration(s.durationMs)}</span>
                   <span>{s.phoneGrabs} grab{s.phoneGrabs === 1 ? '' : 's'}</span>
-                  {typeof s.bpm?.avg === 'number' && <span>{s.bpm.avg} bpm</span>}
-                  {typeof s.rr?.avg === 'number' && <span>{s.rr.avg} rpm</span>}
+                  {typeof s.bpm?.max === 'number' && <span>{s.bpm.max} peak bpm</span>}
+                  {typeof s.bpm?.avg === 'number' && <span>{s.bpm.avg} avg</span>}
                   {typeof s.hrv?.avg === 'number' && <span>hrv {s.hrv.avg}</span>}
                   {s.stressEvents > 0 && <span className="hist-stress">{s.stressEvents} stress</span>}
                   {s.awayCount > 0 && (
