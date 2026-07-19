@@ -1,11 +1,11 @@
-// Auth0 JWT verification for the browser-only REST routes (tts, command,
-// chat, session/log, history*). Optional by design, same as the frontend's login
-// gate (main.jsx) — unset AUTH0_DOMAIN/AUTH0_AUDIENCE and requireAuth is a
-// no-op, so a dead venue Wi-Fi or an unconfigured Auth0 tenant never blocks
-// the demo. Never applied to /ws/ui, /ws/sensor, /frame, or
-// /api/vitals/presage: those are used by the unauthenticated Electron
-// desk-mode overlay and physical sensors, which have no Auth0 session to
-// present (see AuthGate.jsx's IS_DESK bypass).
+// Auth0 JWT verification for per-user REST routes (session/log, history*).
+// Optional by design, same as the frontend's login gate (main.jsx) — unset
+// AUTH0_DOMAIN/AUTH0_AUDIENCE and requireAuth is a no-op, so a dead venue
+// Wi-Fi or an unconfigured Auth0 tenant never blocks the demo. Never applied
+// to /ws/ui, /ws/sensor, /frame, /api/vitals/presage, or the stateless
+// interaction routes (tts, command, chat, reflect): those are used by the
+// unauthenticated Electron desk-mode overlay and physical sensors, which
+// have no Auth0 session to present (see AuthGate.jsx's IS_DESK bypass).
 import { auth } from 'express-oauth2-jwt-bearer';
 import { AUTH0_DOMAIN, AUTH0_AUDIENCE } from './config.js';
 import { log } from './log.js';

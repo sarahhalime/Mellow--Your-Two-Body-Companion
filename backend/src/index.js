@@ -47,13 +47,17 @@ app.get('/api/status', (req, res) => {
   });
 });
 
-// Auth-gated: only the browser-tab dashboard calls these (desk-mode's
-// DeskStage renders none of the panels that do) — see auth.js for why
-// /ws/ui, /ws/sensor, /frame, and /api/vitals/presage stay open.
-// (/api/tts, /api/command, /api/chat, /api/session/log, /api/history*)
-app.post('/api/tts', requireAuth, ttsHandler);
+// Stateless interaction routes — never auth-gated. Desk mode's App.jsx fires
+// speak() (-> /api/tts) for greet/farewell/coach lines even though DeskStage
+// renders no chat/command UI itself, and it has no browser chrome to run an
+// Auth0 login flow through, so gating these would silently break desk mode
+// voice whenever AUTH0_DOMAIN/AUTH0_AUDIENCE are configured. Same reasoning
+// as /ws/ui, /ws/sensor, /frame, and /api/vitals/presage staying open (see
+// auth.js). Only /api/session/log and /api/history* stay behind requireAuth
+// below, since those are genuinely per-user data.
+app.post('/api/tts', ttsHandler);
 
-app.post('/api/reflect', requireAuth, async (req, res) => {
+app.post('/api/reflect', async (req, res) => {
   const text = String(req.body?.text || '').trim();
   if (!text) return res.status(400).json({ error: 'missing "text"' });
   res.json(await reflect(text));
@@ -61,7 +65,7 @@ app.post('/api/reflect', requireAuth, async (req, res) => {
 
 // Voice/text command → intent. Offline-first: local matcher, Gemini only as a
 // tiebreaker. Never throws into the demo — worst case it returns "unknown".
-app.post('/api/command', requireAuth, async (req, res) => {
+app.post('/api/command', async (req, res) => {
   const text = String(req.body?.text || '').trim();
   if (!text) return res.status(400).json({ error: 'missing "text"' });
   try {
@@ -76,7 +80,7 @@ app.post('/api/command', requireAuth, async (req, res) => {
 // working on?") before acting instead of guessing — the model decides per
 // turn whether to just reply or call one action. No key -> degrades to the
 // same one-shot local matcher as /api/command. Never throws into the demo.
-app.post('/api/chat', requireAuth, async (req, res) => {
+app.post('/api/chat', async (req, res) => {
   if (req.body?.reset) resetChat();
   const text = String(req.body?.text || '').trim();
   if (!text) return res.json({ reply: '', intent: null, args: {}, source: 'local' });
@@ -182,5 +186,5 @@ server.listen(PORT, () => {
   log('boot', `vitals provider  : ${VITALS_PROVIDER}`);
   log('boot', `ELEVENLABS_API_KEY: ${key(ELEVENLABS_API_KEY)} | ANTHROPIC_API_KEY: ${key(ANTHROPIC_API_KEY)} | PRESAGE_API_KEY: ${key(PRESAGE_API_KEY)} | GEMINI_API_KEY: ${key(GEMINI_API_KEY)}`);
   log('boot', `chat (Gemini)    : ${GEMINI_API_KEY ? 'fully conversational (/api/chat)' : 'basic commands only (no GEMINI_API_KEY) — set one for a Siri-style chat'}`);
-  log('boot', `auth (JWT)       : ${authEnabled ? 'REQUIRED on /api/tts, /api/command, /api/chat, /api/session/log, /api/history*' : 'off (no AUTH0_DOMAIN/AUTH0_AUDIENCE)'}`);
+  log('boot', `auth (JWT)       : ${authEnabled ? 'REQUIRED on /api/session/log, /api/history*' : 'off (no AUTH0_DOMAIN/AUTH0_AUDIENCE)'}`);
 });

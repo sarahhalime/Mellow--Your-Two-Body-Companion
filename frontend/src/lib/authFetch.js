@@ -1,6 +1,6 @@
 // Attaches an Auth0 access token to requests hitting the backend's
-// auth-gated routes (/api/tts, /api/command, /api/session/log, /api/history*
-// — see backend/src/auth.js). AuthGate.jsx is the only caller of
+// auth-gated routes (/api/session/log, /api/history* — see
+// backend/src/auth.js). AuthGate.jsx is the only caller of
 // setTokenGetter, since it's the one component inside Auth0Provider that
 // always mounts (auth is optional repo-wide, so this stays null — and
 // authFetch just falls back to a plain unauthenticated fetch — whenever
