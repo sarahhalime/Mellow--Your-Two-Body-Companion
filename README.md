@@ -62,7 +62,7 @@ MOCK_PICO=1 npm run dev                      # serial commands log instead of ne
 node backend/scripts/fake-sensor.js grab     # simulates: person → phone grab → phone gone
 ```
 
-Mock modes are explicit and visible in the UI status pills — never silent.
+Mock modes are explicit and visible in the UI status pills.
 
 ## Repo map
 
@@ -86,7 +86,7 @@ Mock modes are explicit and visible in the UI status pills — never silent.
 - 🎁 [`docs/SPONSORS.md`](docs/SPONSORS.md) — what to redeem and read
 - 🗺️ [`docs/GAMEPLAN.md`](docs/GAMEPLAN.md) — the full team plan
 
-## Deployment (judge-facing hosted demo)
+## Deployment 
 
 The physical demo (Pico/Arduino body, Pi camera, SmartSpectra webcam capture)
 only ever runs locally, wired to real hardware — that part is never deployed.
@@ -105,9 +105,3 @@ by default. Fill in the dashboard-only env vars it declares for real behavior:
 deployed URL to Auth0's Allowed Callback/Logout/Web Origins (pinned to
 `localhost:5173` by default) and whitelist Render's IP (or `0.0.0.0/0`) in
 Atlas's network access list.
-
-## Checkpoints
-
-**Sat 1 PM** QNX detections on the laptop · **Sat 3 PM** kill-switch decision (QNX → MediaPipe) · **Sat 4 PM** minimum viable demo (phone grab → rampage → hardware reacts) · **Sat 11 PM** backup demo video recorded · **Sun 8:30 AM** submit.
-
-**Cut list (execute top-down when behind):** servo → LED-only · QNX → MediaPipe fallback · sentiment → raw reflections · home screen · check-in → one-way voice. **Never cut:** heartbeat LED, rampage, memo, backup video.
