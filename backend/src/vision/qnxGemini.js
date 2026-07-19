@@ -32,7 +32,7 @@ export const enabled = Boolean(GEMINI_API_KEY);
 // next phone:false clip — this window only backstops genuine clip loss. If you
 // speed up the Pi's sender.sh cadence, you can lower this to match.
 const HOLD_MS = 1000;
-const PHONE_TTL_MS = 6000;     // re-assert phone:true only this long after the last real sighting
+const PHONE_TTL_MS = 4000;     // re-assert phone:true only this long after the last real sighting
 const ONLINE_HOLD_MS = 9000;   // keep "person present" (sensor online) this long after the last clip
 
 // Cost guard: only pay Gemini while a focus session is active, and never faster

@@ -14,9 +14,9 @@ export const UDP_PORT = Number(process.env.UDP_PORT) || 5005;
 
 // ---- state machine thresholds (CONTRACTS.md "State machine" section) ----
 export const TICK_MS = 100;             // state machine tick interval
-export const PEEK_MS = 1500;            // phone visible < 1.5s  -> PEEK
-export const STARE_MS = 4000;           // phone visible 1.5-4s  -> STARE, beyond -> RAMPAGE
-export const RAMPAGE_MIN_MS = 3000;     // rampage lasts at least 3s
+export const PEEK_MS = 800;             // phone visible < 0.8s  -> PEEK
+export const STARE_MS = 2000;           // phone visible 0.8-2s  -> STARE, beyond -> RAMPAGE
+export const RAMPAGE_MIN_MS = 2000;     // rampage lasts at least 2s (so it can drop soon after phone-down)
 export const STRESS_BPM = 85;           // in HEARTBEAT, bpm >= this...
 export const STRESS_HOLD_MS = 3000;     // ...held this long -> "breathe with me" prompt
 export const CALM_BPM = 75;             // in BREATHE, bpm < this -> back to MEDITATE
