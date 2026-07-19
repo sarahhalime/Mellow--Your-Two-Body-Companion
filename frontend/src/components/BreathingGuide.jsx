@@ -63,7 +63,7 @@ export default function BreathingGuide({ breatheT0, send }) {
         <span className={!inhale ? 'phase-label visible' : 'phase-label'}>Breathe out</span>
       </div>
       <button className="breathing-done" onClick={exit}>
-        I'm calm — done
+        I'm calm now
       </button>
     </div>
   )

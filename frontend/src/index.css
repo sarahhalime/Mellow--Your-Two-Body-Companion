@@ -444,8 +444,10 @@ body {
 }
 
 .breathing-ring {
-  width: min(62vmin, 720px);
-  height: min(62vmin, 720px);
+  /* sized to clear the goal bar above and the BREATHE IN/OUT label below while
+     staying centred on the blob — it is the blob's halo, so it must not move. */
+  width: min(44vmin, 520px);
+  height: min(44vmin, 520px);
   border-radius: 50%;
   border: 2px solid rgba(79, 195, 247, 0.65);
   box-shadow:
@@ -455,8 +457,8 @@ body {
 }
 
 .breathing-text {
-  position: absolute;
-  bottom: 18%;
+  position: absolute; /* out of flow: must not push the ring off the blob's centre */
+  bottom: 20%;
   height: 40px;
   width: 100%;
   text-align: center;
@@ -466,7 +468,7 @@ body {
    button must re-enable pointer events to stay clickable */
 .breathing-done {
   position: absolute;
-  bottom: 8%;
+  bottom: 130px; /* px, not %: clears the dock at any window size */
   pointer-events: auto;
   padding: 10px 22px;
   border-radius: 999px;
@@ -504,9 +506,15 @@ body {
   text-transform: uppercase;
   color: rgba(79, 195, 247, 0.9);
   opacity: 0;
-  transition: opacity 1200ms ease;
+  /* both labels are stacked in the same spot: the outgoing one must be GONE
+     before the incoming one arrives, or the two words render on top of each
+     other ("BBREATHEOINT"). Fast out, delayed in. */
+  transition: opacity 260ms ease;
 }
-.phase-label.visible { opacity: 1; }
+.phase-label.visible {
+  opacity: 1;
+  transition: opacity 420ms ease 260ms;
+}
 
 /* ---------- breathe prompt ---------- */
 

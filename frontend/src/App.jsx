@@ -74,7 +74,19 @@ export default function App() {
   // One panel at a time, docked in the same slot — the dock is the tab bar.
   // Two panels open at once was unreadable on a projector.
   const [panel, setPanel] = useState(null)
-  const togglePanel = (name) => setPanel((p) => (p === name ? null : name))
+  // Opening any drawer ends the breathing exercise — the full-screen ring covers
+  // whatever you just opened, so continuing to breathe underneath it is never
+  // what you wanted. Mirrors the "I'm calm now" exit (stop + clear override).
+  const togglePanel = (name) => {
+    // Side effects stay OUT of the setState updater — StrictMode runs updaters
+    // twice, which would send each message twice.
+    const opening = panel !== name
+    if (opening && state === 'BREATHE') {
+      send({ type: 'breathe', action: 'stop' })
+      send({ type: 'override', state: null })
+    }
+    setPanel(opening ? name : null)
+  }
   const closePanel = () => setPanel(null)
   // Synced preferences (blob size, desk calm behavior) — broadcast from backend.
   const prefs = data?.prefs ?? { blobSize: 1, calmMode: 'corner' }
