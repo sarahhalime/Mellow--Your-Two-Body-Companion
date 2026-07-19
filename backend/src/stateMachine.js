@@ -14,6 +14,7 @@ import { vitals } from './vitals.js';
 import * as sessionLog from './sessionLog.js';
 import { focusStatus } from './focusGuard.js';
 import { log } from './log.js';
+import { launchDesk } from './deskLauncher.js';
 
 export const STATES = ['MEDITATE', 'PEEK', 'STARE', 'RAMPAGE', 'HEARTBEAT', 'BREATHE'];
 
@@ -265,6 +266,7 @@ class StateMachine extends EventEmitter {
     this.awayRampageSince = null;
     sessionLog.startSession(this.session.startedAt);
     log('state', 'session started');
+    launchDesk(); // local-dev-only no-op on the hosted deploy; see deskLauncher.js
     this.refreshIdleFace();
     this.emit('change');
   }

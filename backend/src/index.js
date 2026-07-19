@@ -25,6 +25,7 @@ import * as bodyInput from './bodyInput.js';
 import { pomodoro } from './pomodoro.js';
 import { registerFrameServer } from './vision/qnxGemini.js';
 import { requireAuth, authErrorHandler, enabled as authEnabled } from './auth.js';
+import { launchDesk, deskLaunchEnabled } from './deskLauncher.js';
 
 // A flaky sensor packet or serial hiccup must never take down the demo.
 process.on('uncaughtException', (err) => log('fatal', `uncaught: ${err.stack || err}`));
@@ -94,6 +95,20 @@ app.post('/api/chat', async (req, res) => {
 
 app.get('/api/session/log', requireAuth, (req, res) => {
   res.json(sessionLog.getEvents());
+});
+
+// Local-dev-only: (re)launches the Electron desk-mode overlay. Also fired
+// automatically on session start (stateMachine.js). Double-gated: disabled
+// whenever NODE_ENV=production (the hosted Render deploy has no display or
+// webcam to launch a window on) AND restricted to loopback callers, since
+// the backend also listens on the demo hotspot where other devices on the
+// same network could otherwise reach it.
+app.post('/api/desk/launch', (req, res) => {
+  if (!deskLaunchEnabled) return res.status(403).json({ error: 'disabled in production' });
+  const ip = req.ip || '';
+  const isLoopback = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+  if (!isLoopback) return res.status(403).json({ error: 'loopback only' });
+  res.json(launchDesk());
 });
 
 // Contract 4 (CONTRACTS.md): hardware/presage-vitals/presage_sender.py posts
