@@ -23,6 +23,21 @@ npm run desk    # opens the overlay
 Quit: `Ctrl-C` in the terminal that ran `npm run desk`, or right-click the
 Electron dock icon → Quit.
 
+### Pointing desk mode at a hosted deployment
+
+By default `npm run desk` loads `http://localhost:5173/?desktop=1`, so the
+dev servers above must be running. To skip running anything locally and have
+the overlay talk to a deployed backend instead (e.g. the Render deploy),
+set `MELLOW_URL` in the repo-root `.env` before running `npm run desk`:
+
+```bash
+MELLOW_URL=https://mellow-gcwm.onrender.com/?desktop=1
+```
+
+Camera permission for desk mode's live vitals is granted only to whatever
+origin `MELLOW_URL` resolves to, so this works the same way against a hosted
+deploy as it does against localhost — no extra config needed.
+
 ## How it works (for the curious / the judges)
 
 - `transparent: true, frame: false` + `setAlwaysOnTop(true, 'screen-saver')` +

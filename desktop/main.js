@@ -9,7 +9,7 @@ const path = require('path')
 require('dotenv').config({ path: path.join(__dirname, '../.env') }) // repo-root .env, same as backend/src/config.js
 const { bindSmartSpectraIpc } = require('@smartspectra/node-sdk/main')
 
-const URL = process.env.MELLOW_URL || 'http://localhost:5173/?desktop=1'
+const MELLOW_URL = process.env.MELLOW_URL || 'http://localhost:5173/?desktop=1'
 const PRESAGE_API_KEY = process.env.PRESAGE_API_KEY || ''
 
 let win = null
@@ -71,10 +71,10 @@ function createWindow() {
   // back over this window's private IPC channel.
   bindSmartSpectraIpc(win)
 
-  win.loadURL(URL)
+  win.loadURL(MELLOW_URL)
 
   win.webContents.on('did-fail-load', (_e, code, desc) => {
-    console.error(`[desk] failed to load ${URL} (${code} ${desc})`)
+    console.error(`[desk] failed to load ${MELLOW_URL} (${code} ${desc})`)
     console.error('[desk] is the dev server running? -> npm run dev (repo root)')
   })
 
@@ -149,10 +149,13 @@ app.whenReady().then(() => {
   // This window is focusable:false and click-through by design, so a native
   // OS permission dialog for the camera would never get interacted with --
   // grant it programmatically, but only to this app's own bundled page
-  // (never to arbitrary content a window might later load).
+  // (never to arbitrary content a window might later load). The allowed
+  // origin tracks MELLOW_URL so desk mode also gets camera access when
+  // pointed at a hosted deployment instead of the local dev server.
+  const allowedOrigin = new URL(MELLOW_URL).origin
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
     const url = webContents.getURL() || ''
-    callback(permission === 'media' && url.startsWith('http://localhost:5173'))
+    callback(permission === 'media' && url.startsWith(allowedOrigin))
   })
 
   createWindow()
