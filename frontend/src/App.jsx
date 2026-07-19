@@ -14,6 +14,7 @@ import Settings from './components/Settings.jsx'
 import Pomodoro, { PomodoroChip, PomodoroBreak } from './components/Pomodoro.jsx'
 import VoiceCommand from './components/VoiceCommand.jsx'
 import History from './components/History.jsx'
+import Confetti from './components/Confetti.jsx'
 import FocusGuard from './components/FocusGuard.jsx'
 
 // Desk mode: the same app inside the transparent Electron overlay —
@@ -66,6 +67,15 @@ export default function App() {
   const breatheT0 = useRef(0)
   const prevState = useRef(state)
   const lastFahAt = useRef(0)
+
+  // Confetti burst when a session ends (active → inactive).
+  const sessionActive = !!data?.session?.active
+  const prevSessionActive = useRef(sessionActive)
+  const [confettiAt, setConfettiAt] = useState(0)
+  useEffect(() => {
+    if (prevSessionActive.current && !sessionActive) setConfettiAt(Date.now())
+    prevSessionActive.current = sessionActive
+  }, [sessionActive])
 
   useEffect(() => {
     const prev = prevState.current
@@ -132,6 +142,8 @@ export default function App() {
       </main>
 
       {state === 'BREATHE' && <BreathingGuide breatheT0={breatheT0.current} send={send} />}
+
+      <Confetti trigger={confettiAt} />
 
       {breathePrompt && state === 'HEARTBEAT' && (
         <div className="breathe-prompt glass">

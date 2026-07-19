@@ -77,8 +77,10 @@ export default function Dashboard({ open, onClose, data }) {
   const sparkRef = useRef([])
 
   const bpm = data?.bpm ?? data?.vitals?.bpm ?? null
-  const peakBpm = sparkRef.current.length ? Math.max(...sparkRef.current) : null
   const session = data?.session
+  // True session peak from the backend, not a max over the panel's short sample
+  // window. Fall back to the live samples only if the backend hasn't sent one.
+  const peakBpm = session?.peakBpm ?? (sparkRef.current.length ? Math.max(...sparkRef.current) : null)
   const det = data?.detections
   const hw = data?.hardware
   const vitals = data?.vitals

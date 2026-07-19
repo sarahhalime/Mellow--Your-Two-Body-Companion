@@ -13,7 +13,7 @@ const CY = 200
 // Per-state animation targets. Everything numeric is lerped smoothly,
 // colors are lerped in RGB — so state changes glide (~600ms), never snap.
 const STATE_PARAMS = {
-  MEDITATE: { amp: 9, speed: 0.55, r: 108, eyeL: 0.42, eyeR: 0.42, track: 0.5, lean: 0, color: '#ffb454' },
+  MEDITATE: { amp: 9, speed: 0.55, r: 108, eyeL: 0.72, eyeR: 0.72, track: 0.5, lean: 0, color: '#ffb454' },
   PEEK: { amp: 6, speed: 0.5, r: 103, eyeL: 0.1, eyeR: 0.55, track: 0.85, lean: 9, color: '#c9cfdb' },
   STARE: { amp: 1.2, speed: 0.1, r: 107, eyeL: 1, eyeR: 1, track: 0, lean: 0, color: '#ffffff' },
   RAMPAGE: { amp: 20, speed: 5.5, r: 112, eyeL: 0.8, eyeR: 0.8, track: 0.2, lean: 0, color: '#ff2d3e' },
@@ -296,12 +296,12 @@ export default function Blob({ state, bpm, breatheT0 }) {
 
           {/* eyes: sclera + pupil; eyelids = vertical squash of the group */}
           <g ref={eyeLRef}>
-            <ellipse rx="15" ry="21" fill="#f5f7fc" opacity="0.96" />
-            <circle ref={pupilLRef} r="7" fill="#161a28" />
+            <ellipse rx="17" ry="24" fill="#f5f7fc" opacity="0.96" />
+            <circle ref={pupilLRef} r="9" fill="#161a28" />
           </g>
           <g ref={eyeRRef}>
-            <ellipse rx="15" ry="21" fill="#f5f7fc" opacity="0.96" />
-            <circle ref={pupilRRef} r="7" fill="#161a28" />
+            <ellipse rx="17" ry="24" fill="#f5f7fc" opacity="0.96" />
+            <circle ref={pupilRRef} r="9" fill="#161a28" />
           </g>
 
           {/* angry brows, only visible in RAMPAGE */}

@@ -396,6 +396,8 @@ class StateMachine extends EventEmitter {
         active: this.session.active,
         startedAt: this.session.startedAt,
         phoneGrabs: this.session.phoneGrabs,
+        // Extra (additive): highest heart rate reached this session (0 = none yet).
+        peakBpm: this.session.peakBpm || null,
         // Extra (additive): the declared focus-guard goal, '' when unset.
         goal: this.session.goal ?? '',
         // Extra (additive): Presage face-presence accountability.
