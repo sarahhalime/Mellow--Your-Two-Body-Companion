@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 import {
   TICK_MS, PEEK_MS, STARE_MS, RAMPAGE_MIN_MS,
   STRESS_BPM, STRESS_HOLD_MS, CALM_BPM, AWAY_RAMPAGE_MS, HEARTBEAT_MAX_MS,
-  MIN_BREATHE_MS,
 } from './config.js';
 import { current as sensorCurrent } from './sensorIngest.js';
 import * as pico from './picoSerial.js';
@@ -56,7 +55,7 @@ class StateMachine extends EventEmitter {
     this.phoneSince = null;   // when the phone became continuously visible
     this.rampageStartedAt = 0;
     this.heartbeatStartedAt = 0;   // when HEARTBEAT began (for the recovery timeout)
-    this.breathingStartedAt = 0;   // when BREATHE began (for the min-breathe guard)
+    this.breathingStartedAt = 0;   // when BREATHE began (kept for the session log)
     this.rampageCause = null;      // 'away' | 'phone' — which crime triggered the current RAMPAGE
     this.stressSince = null;
     this.awaySince = null;         // when the current away period started (for awaySeconds)
@@ -110,18 +109,10 @@ class StateMachine extends EventEmitter {
         this.stressSince = null;
       }
     }
-    // Auto-end only AFTER a minimum breathe (a couple of cycles) — otherwise
-    // pressing Breathe while already calm (bpm already < CALM_BPM) would exit
-    // instantly and the guide would never actually run. Manual Done/Escape can
-    // still leave anytime.
-    if (
-      this.state === 'BREATHE' && bpm < CALM_BPM &&
-      Date.now() - this.breathingStartedAt > MIN_BREATHE_MS
-    ) {
-      // Calmed down: back to MEDITATE (frontend shows the memo prompt on this transition).
-      this.breathing = false;
-      log('state', `calm reached (bpm ${bpm} < ${CALM_BPM}) — ending breathe`);
-    }
+    // A breathing exercise is NOT auto-ended by a calm bpm any more: it runs until
+    // the user says so ("I'm calm now", Escape) or opens another panel. Having it
+    // stop on its own mid-breath was disorienting — you'd be following the guide
+    // and it would vanish. CALM_BPM still gates the HEARTBEAT settle below.
   }
 
   tick() {

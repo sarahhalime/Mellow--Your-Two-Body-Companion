@@ -31,6 +31,7 @@ export const AWAY_RAMPAGE_MS = 1000;
 export const HEARTBEAT_MAX_MS = 30000;
 // Breathing always runs at least this long (≈2 cycles) before auto-ending on a
 // calm bpm — so pressing Breathe while already calm still does the exercise.
+// Unused since breathing stopped auto-ending — kept only if that ever returns.
 export const MIN_BREATHE_MS = 16000;
 
 // ---- hardware ----
