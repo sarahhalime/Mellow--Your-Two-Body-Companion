@@ -1,8 +1,13 @@
 // USB serial bridge to the Pico body (CONTRACTS.md Contract 2).
 // Never throws, never crashes the process: no Pico -> visible mock mode + retry.
+import { EventEmitter } from 'node:events';
 import { SerialPort } from 'serialport';
 import { MOCK_PICO, PICO_PORT } from './config.js';
 import { log } from './log.js';
+
+// Emits 'lcd' {text} for every Contract 2 `L<text>`. uiSocket mirrors these to
+// voice so a line nobody is looking at still gets heard.
+export const picoEvents = new EventEmitter();
 
 const BAUD = 115200;
 const RECONNECT_MS = 3000;
@@ -149,6 +154,24 @@ function dropPort() {
 export function send(cmd) {
   if (typeof cmd !== 'string' || cmd.length === 0) return;
 
+  // One-shot cues (Contract 2 `L<text>`, `A1`, `A2`) are transient: they must not
+  // become `currentState`, or a reconnect would replay an LCD line as Mellow's
+  // pose. They also skip the dedupe, so the same message can be shown twice.
+  if (cmd[0] === 'L' || cmd[0] === 'A') {
+    if (cmd[0] === 'L') picoEvents.emit('lcd', cmd.slice(1));
+    if (!port) {
+      log('pico', `[mock] ${cmd}`);
+      return;
+    }
+    try {
+      port.write(cmd + '\n');
+    } catch (err) {
+      log('pico', `write failed: ${err.message}`);
+      dropPort();
+    }
+    return;
+  }
+
   if (cmd[0] === 'H') {
     // Heartbeat: resend only when bpm changes, max 1/second.
     const bpm = cmd.slice(1);
@@ -164,6 +187,10 @@ export function send(cmd) {
     if (cmd === lastStateChar) return; // dedupe consecutive identical states
     lastStateChar = cmd;
     lastBpm = null;
+    // The board draws a caption for this state on its LCD. Announce the char so
+    // uiSocket can speak the matching line — past the dedupe above, so only a
+    // genuine state change narrates.
+    picoEvents.emit('face', cmd);
   }
 
   if (!port) {

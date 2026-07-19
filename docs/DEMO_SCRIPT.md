@@ -69,7 +69,9 @@ Every beat above happens on schedule (mock vitals react to rampage and breathing
 
 ## 4. Demo insurance — if a sensor dies mid-pitch
 
-Open the Dock's **Demo popover** and force any state (`override` in Contract 3): MEDITATE / PEEK / STARE / RAMPAGE / HEARTBEAT / BREATHE. The override beats everything until cleared. The audience sees the same show; you keep narrating and never break stride. Practice reaching for it once so it's not a fumble.
+Open **Settings → Demo overrides** and force any state (`override` in Contract 3): MEDITATE / PEEK / STARE / RAMPAGE / HEARTBEAT / BREATHE. The override beats everything until cleared. The audience sees the same show; you keep narrating and never break stride.
+
+⚠️ This is now **two clicks deep** (Settings, then the state) instead of one — it moved out of the dock popover. Practice reaching for it at least twice so it's not a fumble mid-pitch; if it feels slow when you rehearse, leave the Settings panel already open during the risky part of the demo.
 
 If the sensor pill goes red (nothing received for 3 s), the state freezes — the demo does not crash. Force states and carry on.
 

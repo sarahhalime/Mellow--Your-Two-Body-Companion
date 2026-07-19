@@ -117,13 +117,13 @@ body {
 
 .auth-gate-sub {
   color: var(--ink-dim);
-  font-size: 13px;
+  font-size: 14.5px;
   margin: 0;
 }
 
 .auth-gate-error {
   color: var(--red);
-  font-size: 12px;
+  font-size: 13.5px;
   margin: 0;
 }
 
@@ -146,8 +146,59 @@ body {
   z-index: 10;
 }
 
+/* Pills + logout share the right side; the pills shift left by exactly the width
+   of the button, so nothing overlaps at any window size. */
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logout-btn {
+  flex-shrink: 0;
+}
+
+.account-cluster {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+/* Monogram underneath, photo layered on top once it loads (see Avatar in
+   App.jsx) — offline this stays a clean initial instead of a broken image. */
+.avatar {
+  position: relative;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--state-color) 22%, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--glass-border);
+  transition: background 600ms ease;
+}
+
+.avatar-initial {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+
+.avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 300ms ease;
+}
+
 .wordmark {
-  font-size: 15px;
+  font-size: 16.5px;
   font-weight: 700;
   letter-spacing: 0.42em;
   color: var(--ink-dim);
@@ -157,7 +208,7 @@ body {
 }
 
 .wordmark-state {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.24em;
   color: color-mix(in srgb, var(--state-color) 85%, white);
@@ -183,7 +234,7 @@ body {
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .pill-dot {
@@ -199,7 +250,7 @@ body {
 .pill-label {
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--ink-dim);
 }
@@ -254,7 +305,7 @@ body {
 }
 
 .bpm-label {
-  font-size: 14px;
+  font-size: 15.5px;
   text-transform: uppercase;
   letter-spacing: 0.3em;
   color: var(--ink-dim);
@@ -268,7 +319,7 @@ body {
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 600;
   padding: 10px 18px;
   border-radius: 13px;
@@ -305,7 +356,7 @@ body {
 .btn-ghost:hover { background: rgba(255, 255, 255, 0.07); color: var(--ink); }
 
 .btn-tiny {
-  font-size: 11px;
+  font-size: 12px;
   padding: 7px 12px;
   border-radius: 10px;
 }
@@ -331,8 +382,22 @@ body {
   padding: 12px 14px;
 }
 
+/* Dock labels stay on one line — "Park phone to start" was wrapping to four
+   lines and stretching the whole dock (which then crowded the drawer above it). */
+.dock .btn {
+  white-space: nowrap;
+}
+
+/* The session button is the dock's primary action (and the one the audience
+   watches you press), so it reads a size up from the tab buttons. */
+.dock .btn-primary {
+  font-size: 16.5px;
+  padding: 13px 24px;
+  border-radius: 15px;
+}
+
 .dock-stat {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-dim);
   padding: 0 8px;
   letter-spacing: 0.06em;
@@ -348,7 +413,7 @@ body {
 }
 
 .demo-title {
-  font-size: 9.5px;
+  font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: 0.2em;
   color: var(--ink-dim);
@@ -454,7 +519,7 @@ body {
   align-items: center;
   gap: 16px;
   padding: 14px 16px 14px 22px;
-  font-size: 14px;
+  font-size: 15.5px;
   color: var(--ink);
   z-index: 20;
   animation: rise 500ms ease both;
@@ -476,7 +541,7 @@ body {
   align-items: center;
   gap: 16px;
   padding: 14px 16px 14px 22px;
-  font-size: 14px;
+  font-size: 15.5px;
   color: var(--ink);
   border-left: 3px solid var(--red);
   z-index: 20;
@@ -505,7 +570,7 @@ body {
 }
 
 .panel-title {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.22em;
   font-weight: 700;
@@ -513,7 +578,7 @@ body {
 }
 
 .memo-question {
-  font-size: 17px;
+  font-size: 18.5px;
   font-weight: 500;
 }
 
@@ -524,7 +589,7 @@ body {
   border-radius: 13px;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 15.5px;
   padding: 12px;
   outline: none;
 }
@@ -550,12 +615,12 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 500;
 }
 
 .settings-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-dim);
   text-transform: lowercase;
   letter-spacing: 0.04em;
@@ -570,7 +635,7 @@ body {
 .settings-scale {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-dim);
   text-transform: uppercase;
   letter-spacing: 0.14em;
@@ -583,14 +648,22 @@ body {
   padding-top: 14px;
 }
 
+/* Account is the first section now; its rule would just underline the panel
+   header, so only the sections after it get a divider. */
+.settings-panel > .settings-group-title:first-of-type {
+  margin-top: 0;
+  border-top: none;
+  padding-top: 0;
+}
+
 .settings-sub {
-  font-size: 12px;
+  font-size: 13.5px;
   line-height: 1.5;
   color: var(--ink-dim);
   margin: -4px 0 2px;
 }
 .settings-sub code {
-  font-size: 11px;
+  font-size: 12px;
   background: rgba(0, 0, 0, 0.28);
   padding: 1px 5px;
   border-radius: 5px;
@@ -632,7 +705,7 @@ body {
 .reflection {
   border-left: 2px solid color-mix(in srgb, var(--state-color) 60%, transparent);
   padding: 4px 0 4px 14px;
-  font-size: 14.5px;
+  font-size: 16px;
   line-height: 1.55;
   font-style: italic;
   color: color-mix(in srgb, var(--ink) 90%, var(--state-color));
@@ -642,7 +715,7 @@ body {
 
 .provider-tag {
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: 0.18em;
   font-weight: 700;
@@ -674,7 +747,7 @@ body {
 }
 
 .sound-btn {
-  font-size: 12px;
+  font-size: 13.5px;
   letter-spacing: 0.1em;
   padding: 12px 8px;
 }
@@ -758,7 +831,7 @@ html.desk-mode body {
 }
 
 .dash-section-title {
-  font-size: 9.5px;
+  font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: 0.22em;
   font-weight: 700;
@@ -768,7 +841,9 @@ html.desk-mode body {
 
 .dash-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* 4 across clipped the last tile once the type scale grew; 2x2 fits the
+     drawer at every width and keeps the labels readable. */
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
@@ -783,14 +858,14 @@ html.desk-mode body {
 }
 
 .dash-stat-value {
-  font-size: 17px;
+  font-size: 18.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .dash-stat-label {
-  font-size: 8.5px;
+  font-size: 9.5px;
   text-transform: uppercase;
   letter-spacing: 0.16em;
   font-weight: 700;
@@ -825,7 +900,7 @@ html.desk-mode body {
 }
 
 .dash-bpm-unit {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.26em;
   color: var(--ink-dim);
@@ -860,7 +935,7 @@ html.desk-mode body {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .dash-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
@@ -871,10 +946,11 @@ html.desk-mode body {
 .dash-health-label {
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--ink-dim);
-  width: 52px;
+  width: 76px;
+  flex: none;
 }
 
 .dash-health-value { color: var(--ink); font-weight: 500; }
@@ -891,7 +967,7 @@ html.desk-mode body {
 }
 
 .dash-empty {
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--ink-dim);
   font-style: italic;
 }
@@ -905,7 +981,7 @@ html.desk-mode body {
 }
 
 .dash-memo-text {
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.5;
   color: color-mix(in srgb, var(--ink) 92%, var(--state-color));
 }
@@ -917,7 +993,7 @@ html.desk-mode body {
 }
 
 .dash-memo-kind {
-  font-size: 8.5px;
+  font-size: 9.5px;
   text-transform: uppercase;
   letter-spacing: 0.18em;
   font-weight: 700;
@@ -946,7 +1022,7 @@ html.desk-mode body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--ink-dim);
 }
 
@@ -956,7 +1032,7 @@ html.desk-mode body {
 }
 
 .dash-time {
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: var(--ink-dim);
   font-variant-numeric: tabular-nums;
   margin-left: auto;
@@ -977,7 +1053,11 @@ html.desk-mode body {
 /* Every openable panel docks to the SAME slot on the left. Only one is ever
    open (App owns a single `panel` value), so they can't overlap or make the
    layout jump — the dock is the tab bar, this is the drawer. Declared last so
-   it wins over each panel's original placement. */
+   it wins over each panel's original placement.
+
+   `top` clears the pomodoro chip (top: 84px, ~34px tall): the timer is the one
+   thing that must stay readable while a drawer is open, and at 88px the drawer
+   sat right on top of it. */
 .dashboard,
 .history,
 .memo-panel,
@@ -985,15 +1065,26 @@ html.desk-mode body {
 .settings-panel,
 .pomo {
   position: fixed;
-  top: 88px;
+  top: 132px;
   left: 24px;
   right: auto;
   bottom: auto;
   width: min(400px, calc(100vw - 48px));
-  max-height: calc(100vh - 200px);
+  /* 132px top + 150px of dock clearance. `bottom` stays auto so a short panel
+     keeps its natural height instead of stretching into a tall empty box; this
+     only caps a long one, which then scrolls. 150px clears the dock (bottom:
+     26px) even when "Park phone to start" wraps and makes it unusually tall. */
+  max-height: calc(100vh - 282px);
   overflow-y: auto;
   overscroll-behavior: contain;
   z-index: 40;
+}
+
+/* The focus panel is the one drawer that hides the chip while it's open
+   (PomodoroChip `hidden`), so it reclaims that space instead of leaving a gap. */
+.pomo {
+  top: 88px;
+  max-height: calc(100vh - 238px); /* same 150px dock clearance, 44px higher up */
 }
 
 /* quiet scrollbar inside the drawer */

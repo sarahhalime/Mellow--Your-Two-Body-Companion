@@ -83,6 +83,10 @@ void drawFace(char st) {
   lcd.clear();
   lcd.setCursor(0, 0);
   switch (st) {
+    // 'I' is idle: awake, but no session running yet. Same calm body as 'M' —
+    // only the caption differs, so the board reads as ready instead of claiming
+    // you're focused when you haven't started.
+    case 'I': lcd.print(" MELLOW is awake"); lcd.setCursor(0, 1); lcd.print("ready to start? "); break;
     case 'M': lcd.print("  ( -  _ - ) zZ"); lcd.setCursor(0, 1); lcd.print("focused. good.");  break;
     case 'P': lcd.print("  ( o  _ - )?  "); lcd.setCursor(0, 1); lcd.print("whatcha doing?");  break;
     case 'S': lcd.print("  ( o  _ o )   "); lcd.setCursor(0, 1); lcd.print("i see you...");    break;
@@ -162,7 +166,8 @@ void setup() {
   lamps(0, 0, 1); delay(200);
   beep(660, 120);
   delay(600);
-  drawFace('M');
+  state = 'I';     // awake, waiting for a session — not "focused" yet
+  drawFace('I');
 }
 
 // ---- serial in --------------------------------------------------------------
@@ -185,7 +190,7 @@ void applyCommand(String cmd) {
     }
   } else if (c == 'L') {
     showMessage(cmd.substring(1));
-  } else if (c == 'M' || c == 'P' || c == 'S' || c == 'R' || c == 'B') {
+  } else if (c == 'I' || c == 'M' || c == 'P' || c == 'S' || c == 'R' || c == 'B') {
     if (state != c) { msgUntil = 0; drawFace(c); }
     state = c;
     if (hasVibro) vibro.off();
@@ -283,8 +288,8 @@ void loop() {
   static unsigned long lastRumbleAt = 0;
   bool alertOwnsVibro = alertType != 0;
 
-  if (state == 'M') {
-    lamps(0, 0, 1);
+  if (state == 'M' || state == 'I') {
+    lamps(0, 0, 1);   // idle and meditate share the same calm body
   } else if (state == 'P') {
     lamps(0, (now % 1400) < 160, 1);
   } else if (state == 'S') {

@@ -13,7 +13,7 @@ import * as pico from './picoSerial.js';
 import * as sensor from './sensorIngest.js';
 import { vitals } from './vitals.js';
 import { stateMachine } from './stateMachine.js';
-import { addUiClient, startUiBroadcast, broadcastEvent } from './uiSocket.js';
+import { addUiClient, startUiBroadcast, broadcastEvent, say } from './uiSocket.js';
 import { reflect } from './reflect.js';
 import { ttsHandler } from './voice.js';
 import { resolveCommand } from './commandIntent.js';
@@ -154,7 +154,12 @@ server.on('error', (err) => {
 pico.start();
 sensor.start();
 bodyInput.start(stateMachine, {
-  onShake: () => broadcastEvent({ type: 'shake', ts: Date.now() }),
+  onShake: () => {
+    broadcastEvent({ type: 'shake', ts: Date.now() });
+    // The board draws its own startled face ("woah!! easy!!" in startledFace());
+    // say it too, so the reaction lands without looking at the LCD.
+    say('Woah!! Easy!!', 'lcd');
+  },
 });
 vitals.start();
 stateMachine.start();

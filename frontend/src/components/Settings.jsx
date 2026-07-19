@@ -12,8 +12,12 @@ import {
 const SIZE_MIN = 0.5 // small
 const SIZE_MAX = 1.0 // medium
 
-export default function Settings({ open, onClose, prefs, send }) {
-  const { user, logout } = useAuth0()
+// Demo insurance (CONTRACTS.md contract 3): force any state when a sensor dies
+// mid-pitch. Lived in a dock popover until it moved in here.
+const OVERRIDE_STATES = ['MEDITATE', 'PEEK', 'STARE', 'RAMPAGE', 'HEARTBEAT', 'BREATHE']
+
+export default function Settings({ open, onClose, prefs, send, state }) {
+  const { user } = useAuth0()
 
   // Rampage audio (local to this browser): beep vs shuffled brain-rot clips.
   const [audioMode, setMode] = useState(getAudioMode())
@@ -49,7 +53,15 @@ export default function Settings({ open, onClose, prefs, send }) {
         </button>
       </div>
 
-      <label className="settings-label" htmlFor="blob-size">
+      {user && (
+        <>
+          <div className="settings-label settings-group-title">Account</div>
+          {/* Logout itself lives in the top bar — this is just who you are. */}
+          <p className="settings-sub">Signed in as {user.email}</p>
+        </>
+      )}
+
+      <label className="settings-label settings-group-title" htmlFor="blob-size">
         Blob size
         <span className="settings-hint">{pct <= 20 ? 'small' : pct >= 80 ? 'medium' : `${pct}%`}</span>
       </label>
@@ -71,10 +83,6 @@ export default function Settings({ open, onClose, prefs, send }) {
       <div className="settings-label settings-group-title">
         On your desktop, while you're focused
       </div>
-      <p className="settings-sub">
-        How the desk overlay (<code>npm run desk</code>) behaves in MEDITATE — it
-        always jumps to the front when you grab your phone.
-      </p>
       <div className="settings-choices">
         <button
           className={`btn btn-tiny ${calmMode === 'corner' ? 'btn-active' : ''}`}
@@ -167,18 +175,27 @@ export default function Settings({ open, onClose, prefs, send }) {
         </>
       )}
 
-      {user && (
-        <>
-          <div className="settings-label settings-group-title">Account</div>
-          <p className="settings-sub">Signed in as {user.email}</p>
+      <div className="settings-label settings-group-title">Demo overrides</div>
+      <p className="settings-sub">
+        Force a state if a sensor dies mid-demo. Overrides beat everything until cleared.
+      </p>
+      <div className="demo-grid">
+        {OVERRIDE_STATES.map((s) => (
           <button
-            className="btn btn-tiny btn-danger-soft"
-            onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}
+            key={s}
+            className={`btn btn-tiny ${state === s ? 'btn-active' : ''}`}
+            onClick={() => send({ type: 'override', state: s })}
           >
-            Logout
+            {s.toLowerCase()}
           </button>
-        </>
-      )}
+        ))}
+      </div>
+      <button
+        className="btn btn-tiny btn-clear"
+        onClick={() => send({ type: 'override', state: null })}
+      >
+        clear override
+      </button>
     </aside>
   )
 }

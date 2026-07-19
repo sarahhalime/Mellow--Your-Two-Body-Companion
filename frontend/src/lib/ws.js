@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 //   data       — latest {"type":"state", ...} payload (null until first one)
 //   reflection — latest {"type":"reflection", ...} payload (null until one arrives)
 //   nag        — latest {"type":"nag", ...} focus-guard callout (null until one arrives)
+//   say        — latest {"type":"say", ...} line to speak aloud (LCD mirror, break cues)
 //   send(obj)  — JSON-stringify and send; no-op with a console.warn when closed
 export function useMellowSocket() {
   const [connected, setConnected] = useState(false)
@@ -14,6 +15,7 @@ export function useMellowSocket() {
   const [reflection, setReflection] = useState(null)
   const [nag, setNag] = useState(null)
   const [shake, setShake] = useState(null)
+  const [say, setSay] = useState(null)
   const wsRef = useRef(null)
   const attemptsRef = useRef(0)
 
@@ -48,6 +50,8 @@ export function useMellowSocket() {
         else if (msg.type === 'nag') setNag({ ...msg, receivedAt: Date.now() })
         // Someone shook/picked up the physical blob — new object per event.
         else if (msg.type === 'shake') setShake({ ...msg, receivedAt: Date.now() })
+        // Anything Mellow put on the LCD, mirrored to voice — new object per event.
+        else if (msg.type === 'say') setSay({ ...msg, receivedAt: Date.now() })
       }
 
       ws.onclose = () => {
@@ -79,5 +83,5 @@ export function useMellowSocket() {
     }
   }, [])
 
-  return { connected, data, reflection, nag, shake, send }
+  return { connected, data, reflection, nag, shake, say, send }
 }
