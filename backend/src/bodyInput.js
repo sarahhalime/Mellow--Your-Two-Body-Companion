@@ -71,7 +71,7 @@ export function start(stateMachine, { onShake } = {}) {
         // The break transitions already announce themselves (A1/A2 in uiSocket);
         // starting a block had no cue at all, so you couldn't tell the press
         // registered without looking at the screen.
-        say('Starting focus.', 'break-start');
+        say('Starting pomodoro.', 'break-start');
         log('body', 'button B → pomodoro started');
       }
       sessionLog.add({ type: 'button', btn: 'B' });
