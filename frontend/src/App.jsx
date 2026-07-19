@@ -9,6 +9,11 @@ import BreathingGuide from './components/BreathingGuide.jsx'
 import MemoPanel from './components/MemoPanel.jsx'
 import Soundboard, { playFAH } from './components/Soundboard.jsx'
 import Dashboard from './components/Dashboard.jsx'
+import Settings from './components/Settings.jsx'
+import Pomodoro, { PomodoroChip, PomodoroBreak } from './components/Pomodoro.jsx'
+import VoiceCommand from './components/VoiceCommand.jsx'
+import History from './components/History.jsx'
+import FocusGuard from './components/FocusGuard.jsx'
 
 // Desk mode: the same app inside the transparent Electron overlay —
 // no chrome, no background, just Mellow roaming the screen.
@@ -25,16 +30,20 @@ const STATE_COLORS = {
 }
 
 export default function App() {
-  const { connected, data, reflection, send } = useMellowSocket()
+  const { connected, data, reflection, nag, shake, send } = useMellowSocket()
   // no-ops outside the Electron desk-mode window; forwards debounced
   // face-presence edges to the backend (CONTRACTS.md {type:'presence'}).
   usePresageDeskVitals((presence) => send({ type: 'presence', state: presence }))
   const state = data?.state ?? 'MEDITATE'
   const bpm = data?.bpm ?? data?.vitals?.bpm ?? null
 
-  const [memoOpen, setMemoOpen] = useState(false)
-  const [soundsOpen, setSoundsOpen] = useState(false)
-  const [statsOpen, setStatsOpen] = useState(false)
+  // One panel at a time, docked in the same slot — the dock is the tab bar.
+  // Two panels open at once was unreadable on a projector.
+  const [panel, setPanel] = useState(null)
+  const togglePanel = (name) => setPanel((p) => (p === name ? null : name))
+  const closePanel = () => setPanel(null)
+  // Synced preferences (blob size, desk calm behavior) — broadcast from backend.
+  const prefs = data?.prefs ?? { blobSize: 1, calmMode: 'corner' }
   // "breathe with me" prompt: the backend's authoritative `stress` flag
   // (bpm >= 85 held 3s, computed in the state machine) — never re-derived here.
   const breathePrompt = Boolean(data?.stress)
@@ -42,6 +51,15 @@ export default function App() {
   // face-presence) — same reaction, different reason, so the copy should
   // say which. Backend's authoritative `session.away` flag, not re-derived.
   const awayRampage = state === 'RAMPAGE' && Boolean(data?.session?.away)
+
+  // physical blob got shaken -> the on-screen blob flinches too
+  const [shaking, setShaking] = useState(false)
+  useEffect(() => {
+    if (!shake) return
+    setShaking(true)
+    const t = setTimeout(() => setShaking(false), 900)
+    return () => clearTimeout(t)
+  }, [shake])
 
   // anchor for the shared 8s breathing clock (blob + guide stay in sync)
   const breatheT0 = useRef(0)
@@ -62,7 +80,7 @@ export default function App() {
       }
     }
     // a breathe session just ended → auto-open the memo panel once
-    if (prev === 'BREATHE' && state === 'MEDITATE') setMemoOpen(true)
+    if (prev === 'BREATHE' && state === 'MEDITATE') setPanel('memo')
     prevState.current = state
   }, [state])
 
@@ -77,15 +95,24 @@ export default function App() {
         className="app desk"
         style={{ '--state-color': STATE_COLORS[state] ?? STATE_COLORS.MEDITATE }}
       >
-        <DeskStage state={state} bpm={bpm} breatheT0={breatheT0.current} />
+        <DeskStage
+          state={state}
+          bpm={bpm}
+          breatheT0={breatheT0.current}
+          blobSize={prefs.blobSize}
+          calmMode={prefs.calmMode}
+        />
       </div>
     )
   }
 
   return (
     <div
-      className={`app ${state === 'RAMPAGE' ? 'shake' : ''}`}
-      style={{ '--state-color': STATE_COLORS[state] ?? STATE_COLORS.MEDITATE }}
+      className={`app ${state === 'RAMPAGE' || shaking ? 'shake' : ''}`}
+      style={{
+        '--state-color': STATE_COLORS[state] ?? STATE_COLORS.MEDITATE,
+        '--blob-scale': prefs.blobSize,
+      }}
     >
       <div className="ambient-glow" />
       <div className="state-tint" />
@@ -123,21 +150,33 @@ export default function App() {
       )}
 
       <MemoPanel
-        open={memoOpen}
-        onClose={() => setMemoOpen(false)}
+        open={panel === 'memo'}
+        onClose={closePanel}
         reflection={reflection}
         send={send}
       />
-      <Soundboard open={soundsOpen} onClose={() => setSoundsOpen(false)} />
-      <Dashboard open={statsOpen} onClose={() => setStatsOpen(false)} data={data} />
+      <Soundboard open={panel === 'sounds'} onClose={closePanel} />
+      <Pomodoro open={panel === 'focus'} onClose={closePanel} data={data} send={send} />
+      <PomodoroChip data={data} hidden={panel === 'focus'} onClick={() => setPanel('focus')} />
+      <PomodoroBreak data={data} send={send} />
+      <VoiceCommand send={send} />
+      <History open={panel === 'history'} onClose={closePanel} />
+      <FocusGuard data={data} nag={nag} send={send} />
+      <Dashboard open={panel === 'stats'} onClose={closePanel} data={data} />
+      <Settings
+        open={panel === 'settings'}
+        onClose={closePanel}
+        prefs={prefs}
+        send={send}
+      />
 
       <Dock
         state={state}
         session={data?.session}
+        dock={data?.dock}
         send={send}
-        onToggleMemo={() => setMemoOpen((v) => !v)}
-        onToggleSounds={() => setSoundsOpen((v) => !v)}
-        onToggleStats={() => setStatsOpen((v) => !v)}
+        panel={panel}
+        onTogglePanel={togglePanel}
       />
     </div>
   )

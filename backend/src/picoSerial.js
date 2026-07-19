@@ -7,6 +7,19 @@ import { log } from './log.js';
 const BAUD = 115200;
 const RECONNECT_MS = 3000;
 const H_RATE_LIMIT_MS = 1000; // send H<bpm> at most once per second
+// An Arduino auto-resets when the port opens and spends ~2s in its bootloader;
+// anything written before that is lost. The Pico doesn't reset, so this delay
+// only costs it a slightly later pose replay.
+const SETTLE_MS = 2200;
+
+// Boards that can run the body (CONTRACTS.md Contract 2 is board-agnostic).
+const BOARD_VENDORS = {
+  '2e8a': 'Raspberry Pi Pico',
+  '2341': 'Arduino',
+  '2a03': 'Arduino',
+  '1a86': 'Arduino clone (CH340)',
+  '0403': 'FTDI serial board',
+};
 
 let port = null;            // open SerialPort instance, or null
 let portPath = null;
@@ -15,6 +28,44 @@ let connecting = false;
 let lastStateChar = null;   // dedupe consecutive identical M/P/S/R/B
 let lastBpm = null;         // H resends only when the value changes
 let lastHSentAt = 0;
+
+// ---- upstream telemetry (Contract 2, body -> backend, optional) ----
+// Lines like  T:{"dist":57,"b1":0,...}  — anything else (boot logs, partial
+// lines, garbage) is silently ignored.
+let telemetryCb = null;
+let rxBuf = '';
+
+export function onTelemetry(cb) {
+  telemetryCb = cb;
+}
+
+function handleIncoming(chunk) {
+  rxBuf += chunk.toString('utf8');
+  if (rxBuf.length > 4096) rxBuf = rxBuf.slice(-1024); // runaway-noise guard
+  let nl;
+  while ((nl = rxBuf.indexOf('\n')) >= 0) {
+    const line = rxBuf.slice(0, nl).trim();
+    rxBuf = rxBuf.slice(nl + 1);
+    if (line.startsWith('T:')) {
+      try {
+        const t = JSON.parse(line.slice(2));
+        if (t && typeof t === 'object' && telemetryCb) telemetryCb(t);
+      } catch { /* garbled line — ignore per contract */ }
+      continue;
+    }
+    // Teammate sketch format (UNO Q, pre-contract): "Distance: 170.00 mm |
+    // Close: NO | Light: 2805.00 | Bright: YES" — accept it as telemetry too,
+    // so the board is useful without reflashing anyone's work.
+    const m = line.match(/Distance:\s*([\d.]+)\s*mm/i);
+    if (m && telemetryCb) {
+      const lm = line.match(/Light:\s*([\d.]+)/i);
+      telemetryCb({
+        dist: Math.round(Number(m[1]) / 10),
+        light: lm ? Math.round(Number(lm[1])) : -1,
+      });
+    }
+  }
+}
 
 // The true current pose, independent of the dedupe caches above — this is what
 // gets replayed to the Pico after a reconnect so the body doesn't sit in its
@@ -25,10 +76,14 @@ let currentBpm = null;
 async function findPicoPath() {
   if (PICO_PORT) return PICO_PORT;
   const ports = await SerialPort.list();
-  // Prefer the Raspberry Pi vendor id, else anything that looks like a Pico.
-  const byVendor = ports.find((p) => (p.vendorId || '').toLowerCase() === '2e8a');
-  if (byVendor) return byVendor.path;
-  const byPath = ports.find((p) => /usbmodem|ttyACM/i.test(p.path));
+  // Prefer a known board vendor id (Pico or Arduino), else anything that looks
+  // like a USB serial device. Bluetooth/debug ports are never candidates.
+  const byVendor = ports.find((p) => BOARD_VENDORS[(p.vendorId || '').toLowerCase()]);
+  if (byVendor) {
+    log('pico', `found ${BOARD_VENDORS[byVendor.vendorId.toLowerCase()]} at ${byVendor.path}`);
+    return byVendor.path;
+  }
+  const byPath = ports.find((p) => /usbmodem|usbserial|wchusbserial|ttyACM|ttyUSB/i.test(p.path));
   return byPath ? byPath.path : null;
 }
 
@@ -44,21 +99,28 @@ async function tryConnect() {
       portPath = path;
       lastStateChar = null;
       lastBpm = null;
-      log('pico', `connected on ${path} @ ${BAUD}`);
-      // replay the current pose so the body snaps to reality immediately
-      try {
-        if (currentState) {
-          port.write(currentState + '\n');
-          lastStateChar = currentState;
+      rxBuf = '';
+      candidate.on('data', handleIncoming);
+      log('pico', `connected on ${path} @ ${BAUD} (settling ${SETTLE_MS}ms)`);
+      // Replay the current pose once the board is past any reset, so the body
+      // snaps to reality instead of sitting in its boot-default state.
+      setTimeout(() => {
+        if (port !== candidate) return; // disconnected while settling
+        try {
+          if (currentState) {
+            port.write(currentState + '\n');
+            lastStateChar = currentState;
+          }
+          if (currentBpm != null) {
+            port.write(`H${currentBpm}\n`);
+            lastBpm = currentBpm;
+            lastHSentAt = Date.now();
+          }
+          log('pico', 'body ready — pose replayed');
+        } catch (err) {
+          log('pico', `pose replay failed: ${err.message}`);
         }
-        if (currentBpm != null) {
-          port.write(`H${currentBpm}\n`);
-          lastBpm = currentBpm;
-          lastHSentAt = Date.now();
-        }
-      } catch (err) {
-        log('pico', `pose replay failed: ${err.message}`);
-      }
+      }, SETTLE_MS);
     });
     candidate.on('error', (err) => {
       log('pico', `serial error: ${err.message} (retrying every ${RECONNECT_MS / 1000}s)`);

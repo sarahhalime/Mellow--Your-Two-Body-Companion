@@ -11,10 +11,15 @@ import * as pico from './picoSerial.js';
 import * as sensor from './sensorIngest.js';
 import { vitals } from './vitals.js';
 import { stateMachine } from './stateMachine.js';
-import { addUiClient, startUiBroadcast } from './uiSocket.js';
+import { addUiClient, startUiBroadcast, broadcastEvent } from './uiSocket.js';
 import { reflect } from './reflect.js';
 import { ttsHandler } from './voice.js';
+import { resolveCommand } from './commandIntent.js';
 import * as sessionLog from './sessionLog.js';
+import * as history from './history.js';
+import * as focusGuard from './focusGuard.js';
+import * as bodyInput from './bodyInput.js';
+import { pomodoro } from './pomodoro.js';
 
 // A flaky sensor packet or serial hiccup must never take down the demo.
 process.on('uncaughtException', (err) => log('fatal', `uncaught: ${err.stack || err}`));
@@ -45,6 +50,19 @@ app.post('/api/reflect', async (req, res) => {
   res.json(await reflect(text));
 });
 
+// Voice/text command → intent. Offline-first: local matcher, Gemini only as a
+// tiebreaker. Never throws into the demo — worst case it returns "unknown".
+app.post('/api/command', async (req, res) => {
+  const text = String(req.body?.text || '').trim();
+  if (!text) return res.status(400).json({ error: 'missing "text"' });
+  try {
+    res.json({ ...(await resolveCommand(text)), heard: text });
+  } catch (err) {
+    log('command', `resolve failed: ${err.message}`);
+    res.json({ intent: 'unknown', args: {}, say: "Sorry, I didn't catch that.", source: 'error', heard: text });
+  }
+});
+
 app.get('/api/session/log', (req, res) => {
   res.json(sessionLog.getEvents());
 });
@@ -56,6 +74,9 @@ app.post('/api/vitals/presage', (req, res) => {
   vitals.ingestPresage({ bpm, rr, hrv });
   res.json({ ok: true });
 });
+
+// Cross-session memory (Atlas, JSONL fallback): /api/history, /api/history/subjects
+history.mount(app);
 
 // ---- one WebSocketServer, upgrade-routed by pathname ----
 const server = http.createServer(app);
@@ -87,8 +108,19 @@ server.on('error', (err) => {
 // ---- boot ----
 pico.start();
 sensor.start();
+bodyInput.start(stateMachine, {
+  onShake: () => broadcastEvent({ type: 'shake', ts: Date.now() }),
+});
 vitals.start();
 stateMachine.start();
+// Focus guard reads session goal + pomodoro phase through this provider so the
+// module stays free of imports back into the state machine.
+focusGuard.setContextProvider(() => ({
+  goal: stateMachine.session.goal || '',
+  active: stateMachine.session.active,
+  onBreak: pomodoro.getState?.()?.phase === 'break',
+}));
+focusGuard.start();
 startUiBroadcast();
 
 server.listen(PORT, () => {

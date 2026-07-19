@@ -6,11 +6,14 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 //   connected  — socket is open right now
 //   data       — latest {"type":"state", ...} payload (null until first one)
 //   reflection — latest {"type":"reflection", ...} payload (null until one arrives)
+//   nag        — latest {"type":"nag", ...} focus-guard callout (null until one arrives)
 //   send(obj)  — JSON-stringify and send; no-op with a console.warn when closed
 export function useMellowSocket() {
   const [connected, setConnected] = useState(false)
   const [data, setData] = useState(null)
   const [reflection, setReflection] = useState(null)
+  const [nag, setNag] = useState(null)
+  const [shake, setShake] = useState(null)
   const wsRef = useRef(null)
   const attemptsRef = useRef(0)
 
@@ -41,6 +44,10 @@ export function useMellowSocket() {
         }
         if (msg.type === 'state') setData(msg)
         else if (msg.type === 'reflection') setReflection({ ...msg, receivedAt: Date.now() })
+        // Focus guard callout — new object every time so repeats still re-fire.
+        else if (msg.type === 'nag') setNag({ ...msg, receivedAt: Date.now() })
+        // Someone shook/picked up the physical blob — new object per event.
+        else if (msg.type === 'shake') setShake({ ...msg, receivedAt: Date.now() })
       }
 
       ws.onclose = () => {
@@ -72,5 +79,5 @@ export function useMellowSocket() {
     }
   }, [])
 
-  return { connected, data, reflection, send }
+  return { connected, data, reflection, nag, shake, send }
 }

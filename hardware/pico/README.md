@@ -1,4 +1,10 @@
-# MELLOW body — Raspberry Pi Pico (lane A2)
+# MELLOW body — Raspberry Pi Pico (NOT the board we're using)
+
+> **Read this first.** Our Pico came with no header pins soldered on, and the
+> hardware desk has no soldering iron — so nothing can physically connect to it.
+> **The body we're actually building is `hardware/arduino-uno/`** (same serial
+> contract, backend can't tell the difference). Come back here only if someone
+> turns up a soldering station or a Pico H with headers already attached.
 
 The Pico is MELLOW's body: an RGB LED heart, a buzzer voice, and (optionally) a
 servo neck. The backend on the demo laptop sends it one-letter commands over the
@@ -109,3 +115,19 @@ with the backend is trivial (it just sends these same letters).
 | A Grove module seems dead | Try another port and update the pin number in the code; try another cable. Modules are keyed, so it's never "plugged in backwards." |
 | Servo jitters / Pico resets | Power draw. Unplug the servo, set `SERVO_ENABLED = False` — execute cut #1 from the cut list. |
 | Everything mysteriously broken at once | Unplug all, replug one at a time. Genuinely the professional move. |
+
+## No Grove shield? The jumper-wire bypass
+
+Our Grove kit is the *Raspberry Pi* version — its modules can't clip onto the
+Pico directly. You don't need the shield: push male jumper wires (Qualcomm kit)
+into the four holes of a Grove cable's connector, then wire module → Pico:
+
+| Grove wire | LED module | Buzzer module |
+|---|---|---|
+| yellow (SIG) | GP16 | GP18 |
+| red (VCC) | 3V3 (pin 36) | 3V3 |
+| black (GND) | any GND | any GND |
+
+`main.py` works unchanged. **If your Pico has no header pins soldered on** (flat
+gold holes only), skip to `hardware/arduino-uno/` — the UNO's female headers
+take jumpers directly, zero soldering.

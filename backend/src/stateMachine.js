@@ -9,6 +9,7 @@ import { current as sensorCurrent } from './sensorIngest.js';
 import * as pico from './picoSerial.js';
 import { vitals } from './vitals.js';
 import * as sessionLog from './sessionLog.js';
+import { focusStatus } from './focusGuard.js';
 import { log } from './log.js';
 
 export const STATES = ['MEDITATE', 'PEEK', 'STARE', 'RAMPAGE', 'HEARTBEAT', 'BREATHE'];
@@ -20,28 +21,40 @@ class StateMachine extends EventEmitter {
     this.state = 'MEDITATE';
     this.bpm = 72;
     this.override = null;                                    // manual state or null
+    // `goal` (additive): what the user declared they're working on this session.
     this.session = {
-      active: false, startedAt: null, phoneGrabs: 0,
+      active: false, startedAt: null, phoneGrabs: 0, goal: '',
       away: false, awaySeconds: 0, awayCount: 0,
     };
     this.breathing = false;   // user-started breathe (or accepted prompt)
+    this.onBreak = false;     // pomodoro break: relax, phone use is allowed
     this.stress = false;      // "breathe with me" prompt condition met
     this.phoneSince = null;   // when the phone became continuously visible
     this.rampageStartedAt = 0;
     this.stressSince = null;
     this.awaySince = null;         // when the current away period started (for awaySeconds)
     this.awayRampageSince = null;  // short confirm timer before an away RAMPAGE
+    // UI/desk preferences, synced to every connected window via the broadcast.
+    // blobSize: 0.5 (small) .. 1 (medium). calmMode: how the desk overlay behaves
+    // while you're focused (MEDITATE) — 'corner' companion or 'hidden' until needed.
+    // phoneStand: the 3D-printed dock with the ToF behind it — sessions gate on
+    // the phone being parked, and removing it mid-session is a distraction.
+    this.prefs = { blobSize: 1, calmMode: 'corner', phoneStand: false };
+    this.docked = null;        // true/false from the stand's ToF, null = unknown
+    this.startBlockedAt = 0;   // last "place your phone first" refusal (for the UI)
   }
 
   start() {
     vitals.on('bpm', ({ bpm }) => this.onBpm(bpm));
     setInterval(() => this.tick(), TICK_MS);
-    // Low-rate vitals sampling into the journal so a session's history has
-    // real bpm/rr/hrv to look back on (one line per 30s — negligible volume).
+    // Low-rate vitals sampling into the journal so cross-session history has
+    // real bpm/rr/hrv to aggregate (one line per 30s of session — negligible
+    // volume). `type: 'bpm'` matches what sessionSummary.js already parses;
+    // rr/hrv are additive fields it also picks up.
     setInterval(() => {
-      if (!this.session.active) return;
+      if (!this.session.active || typeof this.bpm !== 'number') return;
       const v = vitals.snapshot();
-      sessionLog.add({ type: 'vitals', bpm: this.bpm, rr: v.rr, hrv: v.hrv });
+      sessionLog.add({ type: 'bpm', bpm: this.bpm, rr: v.rr, hrv: v.hrv });
     }, 30000);
   }
 
@@ -76,6 +89,9 @@ class StateMachine extends EventEmitter {
 
   desiredState() {
     if (this.override) return this.override;         // demo insurance beats everything
+    // Pomodoro break: hold MEDITATE and ignore detections entirely. Grabbing
+    // your phone on a break is the point, so Mellow must not police it.
+    if (this.onBreak) return 'MEDITATE';
     if (!this.session.active) return 'MEDITATE';
     if (this.breathing) return 'BREATHE';
 
@@ -93,9 +109,17 @@ class StateMachine extends EventEmitter {
     this.awayRampageSince = null;
 
     const sensor = sensorCurrent();
-    if (!sensor.online) return this.state;           // sensor offline -> freeze
+    const dockKnown = this.prefs.phoneStand && this.docked !== null;
+    const undocked = this.prefs.phoneStand && this.docked === false;
+    if (!sensor.online && !dockKnown) return this.state; // nothing sensing -> freeze
 
-    if (sensor.phone) {
+    // Note: "walked away" is no longer driven by the QNX sensor's `person`
+    // flag — that's handled above by session.away (Presage face-presence,
+    // desk webcam). QNX's sensor.phone below is still authoritative for
+    // phone-in-frame detection.
+
+    // A phone in the camera frame OR lifted off the stand — same crime.
+    if ((sensor.online && sensor.phone) || undocked) {
       this.phoneSince = this.phoneSince ?? Date.now();
       const held = Date.now() - this.phoneSince;
       // A rampage always lasts its minimum, even if detections flicker.
@@ -149,10 +173,27 @@ class StateMachine extends EventEmitter {
 
   // ---- frontend -> backend actions (wired by uiSocket) ----
 
+  /** Phone-stand dock state from the body's ToF (true/false/null=unknown). */
+  setDock(docked) {
+    if (docked === this.docked) return;
+    this.docked = docked;
+    if (docked !== null) log('state', `phone stand: ${docked ? 'phone docked' : 'phone REMOVED'}`);
+    this.tick();
+    this.emit('change');
+  }
+
   startSession() {
     if (this.session.active) return;
+    // Phone-stand gating: the session literally cannot begin until the phone is
+    // parked. Unknown dock (sensor missing) degrades to allowing the start.
+    if (this.prefs.phoneStand && this.docked === false) {
+      this.startBlockedAt = Date.now();
+      log('state', 'session start blocked — place the phone on the stand first');
+      this.emit('change');
+      return;
+    }
     this.session = {
-      active: true, startedAt: Date.now(), phoneGrabs: 0,
+      active: true, startedAt: Date.now(), phoneGrabs: 0, goal: '',
       away: false, awaySeconds: 0, awayCount: 0,
     };
     this.breathing = false;
@@ -209,6 +250,15 @@ class StateMachine extends EventEmitter {
     this.emit('change');
   }
 
+  /** Focus guard: what the user says they're working on this session. */
+  setGoal(text) {
+    const goal = String(text || '').trim().slice(0, 200);
+    this.session = { ...this.session, goal };
+    sessionLog.add({ type: 'goal', text: goal });
+    log('state', goal ? `session goal set: "${goal}"` : 'session goal cleared');
+    this.emit('change');
+  }
+
   setOverride(state) {
     if (state !== null && !STATES.includes(state)) {
       log('state', `ignoring override to unknown state "${state}"`);
@@ -216,6 +266,39 @@ class StateMachine extends EventEmitter {
     }
     this.override = state;
     log('state', state ? `manual override -> ${state}` : 'manual override cleared');
+    this.tick();
+    this.emit('change');
+  }
+
+  setPrefs(partial) {
+    if (!partial || typeof partial !== 'object') return;
+    const next = { ...this.prefs };
+    if (typeof partial.blobSize === 'number' && Number.isFinite(partial.blobSize)) {
+      next.blobSize = Math.min(1, Math.max(0.5, partial.blobSize));
+    }
+    if (partial.calmMode === 'corner' || partial.calmMode === 'hidden') {
+      next.calmMode = partial.calmMode;
+    }
+    if (typeof partial.phoneStand === 'boolean') {
+      next.phoneStand = partial.phoneStand;
+    }
+    this.prefs = next;
+    log('state', `prefs updated -> size ${next.blobSize.toFixed(2)}, calm ${next.calmMode}, stand ${next.phoneStand ? 'on' : 'off'}`);
+    this.emit('change');
+  }
+
+  /** Pomodoro break on/off. Never fights a manual override (checked first). */
+  setBreak(on) {
+    const next = Boolean(on);
+    if (next === this.onBreak) return;
+    this.onBreak = next;
+    if (next) {
+      this.breathing = false;
+      this.stress = false;
+      this.stressSince = null;
+    }
+    this.phoneSince = null; // don't carry phone-hold time across the boundary
+    log('state', next ? 'break started — detections ignored' : 'break ended');
     this.tick();
     this.emit('change');
   }
@@ -241,14 +324,26 @@ class StateMachine extends EventEmitter {
         active: this.session.active,
         startedAt: this.session.startedAt,
         phoneGrabs: this.session.phoneGrabs,
+        // Extra (additive): the declared focus-guard goal, '' when unset.
+        goal: this.session.goal ?? '',
         // Extra (additive): Presage face-presence accountability.
         away: this.session.away,
         awaySeconds: this.session.awaySeconds,
         awayCount: this.session.awayCount,
       },
       override: this.override,
+      // Extra: focus guard — what you're actually looking at right now.
+      focus: focusStatus(),
       // Extra (not in the contract table): lets the UI show "breathe with me".
       stress: this.stress,
+      // Extra: desk/blob preferences, synced across every connected window.
+      prefs: this.prefs,
+      // Extra: phone-stand dock state for the UI (docked null = ToF not reporting).
+      dock: {
+        enabled: this.prefs.phoneStand,
+        docked: this.docked,
+        blockedAt: this.startBlockedAt,
+      },
     };
   }
 }

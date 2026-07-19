@@ -15,7 +15,7 @@ flowchart LR
     QNX["QNX Raspberry Pi 5<br/>camera + edge AI"] -- "UDP/WS JSON<br/>{person, phone, conf}" --> BE["Node backend<br/>state machine"]
     MP["MediaPipe fallback<br/>(laptop, same contract)"] -. "UDP/WS JSON" .-> BE
     PSDK["SmartSpectra SDK<br/>(Electron desk-mode renderer,<br/>on-device, real-time)"] -- "HTTP POST<br/>{bpm, rr, hrv}" --> BE
-    BE -- "USB serial<br/>M/P/S/R/B/H&lt;bpm&gt;" --> PICO["Pico body<br/>LED heart · buzzer · servo"]
+    BE -- "USB serial<br/>M/P/S/R/B/H&lt;bpm&gt;" --> BODY["Pico or Arduino UNO body<br/>LED heart · buzzer · servo"]
     BE <-- "/ws/ui" --> FE["React frontend<br/>Mellow's face"]
     BE -.-> EL["ElevenLabs TTS<br/>(optional → browser voice)"]
     BE -.-> AN["Anthropic reflections<br/>(optional → heuristic)"]
@@ -29,8 +29,9 @@ Every arrow above is specified in [`docs/CONTRACTS.md`](docs/CONTRACTS.md) — *
 
 **You need:** Node 20+ and npm (that's it for the app). Python 3.11+ only if you
 run the MediaPipe fallback detector or the Presage vitals sender
-(`hardware/presage-vitals/`); Thonny only on the laptop that flashes the Pico.
-`npm run install:all` pulls everything else, including Electron.
+(`hardware/presage-vitals/`); Thonny (Pico) or `arduino-cli` (Arduino UNO) only
+on the laptop that flashes whichever body board you're using. `npm run
+install:all` pulls everything else, including Electron.
 
 ```bash
 git clone <this-repo> && cd HackThe6ix
@@ -67,10 +68,11 @@ Mock modes are explicit and visible in the UI status pills — never silent.
 
 | Path | What lives here | Lane |
 |---|---|---|
-| `backend/` | Node state machine, Pico serial, sensor ingest, vitals, TTS, reflections | B |
+| `backend/` | Node state machine, body serial, sensor ingest, vitals, TTS, reflections | B |
 | `frontend/` | Vite + React — Mellow the blob, status pills, control dock, soundboard | B |
 | `desktop/` | Electron shell: transparent overlay so Mellow roams the whole screen | B |
-| `hardware/pico/` | MicroPython body program + first-blink tests | A2 |
+| `hardware/arduino-uno/` | **the body we're building** — firmware + one-command flasher | A2 |
+| `hardware/pico/` | MicroPython body (needs a Pico with soldered headers — ours has none) | A2 |
 | `hardware/qnx/` | Pi-side detection → JSON sender + setup guide | A1 |
 | `hardware/fallback-mediapipe/` | 3 PM kill-switch: laptop detection, same contract | A1 |
 | `hardware/presage-vitals/` | Real contactless BPM/breathing/HRV from the webcam (Presage Physiology API) | B |

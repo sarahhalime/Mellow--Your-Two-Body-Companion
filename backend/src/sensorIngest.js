@@ -42,6 +42,19 @@ export function handleMessage(raw) {
   receivedAt = Date.now();
 }
 
+/**
+ * Presence derived from the body's distance sensor (Contract 2 upstream).
+ * Camera sources outrank it: while a camera packet is fresh, body presence is
+ * ignored. The body never reports a phone.
+ */
+export function ingestBody(person) {
+  const cameraFresh =
+    receivedAt && Date.now() - receivedAt < SENSOR_STALE_MS && latest?.source !== 'body';
+  if (cameraFresh) return;
+  latest = { person, phone: false, conf: null, source: 'body', ts: Date.now() };
+  receivedAt = Date.now();
+}
+
 /** Latest detection for the state machine and UI. online = fresh within 3s. */
 export function current() {
   const ageMs = receivedAt ? Date.now() - receivedAt : null;

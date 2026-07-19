@@ -1,0 +1,376 @@
+/* Pomodoro — panel, chip and break overlay. All fixed/absolute: never reflows
+   the stage. Design vocabulary borrowed from index.css (glass, --state-color,
+   small-caps labels, tabular-nums). No CDN anything. */
+
+/* ---------- panel ---------- */
+
+.pomo {
+  position: absolute;
+  top: 84px;
+  left: 24px;
+  z-index: 30;
+  width: 268px;
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: pomo-in 0.22s ease both;
+}
+
+@keyframes pomo-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.pomo-clock {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 124px;
+}
+
+.pomo-ring {
+  transform: rotate(-90deg);
+}
+
+.pomo-ring-track,
+.pomo-ring-fill {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.pomo-ring-track {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
+.pomo-ring-fill {
+  stroke: var(--state-color);
+  opacity: 0.85;
+  transition: stroke-dashoffset 0.5s linear;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--state-color) 45%, transparent));
+}
+
+.pomo-readout {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.pomo-time {
+  font-size: 30px;
+  font-weight: 200;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.pomo-phase {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.pomo-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 10px;
+  flex-wrap: wrap;
+}
+
+.pomo-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--state-color);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--state-color) 55%, transparent);
+}
+
+.pomo-dot-more,
+.pomo-dot-empty {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.pomo-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pomo-controls .btn-primary {
+  flex: 1;
+  padding: 9px 12px;
+  font-size: 12.5px;
+}
+
+.pomo-controls .btn-tiny:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pomo-config {
+  display: flex;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.pomo-field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pomo-field-label {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.pomo-field input {
+  width: 42px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.pomo-field input::-webkit-outer-spin-button,
+.pomo-field input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.pomo-field input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--state-color) 55%, transparent);
+}
+
+.pomo-field-unit {
+  font-size: 10px;
+  color: var(--ink-dim);
+}
+
+/* ---------- always-visible chip ---------- */
+
+.pomo-chip {
+  position: absolute;
+  top: 84px;
+  left: 24px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  animation: pomo-in 0.22s ease both;
+}
+
+.pomo-chip:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.pomo-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--state-color);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--state-color) 60%, transparent);
+}
+
+.pomo-chip-break .pomo-chip-dot {
+  background: var(--green);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--green) 60%, transparent);
+}
+
+.pomo-chip-time {
+  font-size: 14px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.pomo-chip-phase,
+.pomo-chip-paused {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.pomo-chip-paused {
+  color: var(--amber);
+}
+
+/* ---------- break overlay ---------- */
+
+.pomo-break {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(8, 20, 16, 0.72), rgba(5, 6, 12, 0.9));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: pomo-fade 0.35s ease both;
+}
+
+@keyframes pomo-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.pomo-break-card {
+  width: min(440px, 88vw);
+  padding: 22px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 22px;
+}
+
+.pomo-break-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pomo-break-time {
+  font-size: 52px;
+  font-weight: 150;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  color: color-mix(in srgb, var(--ink) 88%, var(--green));
+}
+
+.pomo-break-sub {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-dim);
+  margin-top: -4px;
+}
+
+.pomo-break-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------- bubble pop ---------- */
+
+.pop-game {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pop-field {
+  position: relative;
+  height: 190px;
+  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.03);
+  overflow: hidden;
+}
+
+.pop-bubble {
+  position: absolute;
+  bottom: -60px;
+  appearance: none;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 1px solid hsla(var(--hue), 80%, 80%, 0.5);
+  background:
+    radial-gradient(circle at 32% 30%, hsla(var(--hue), 90%, 92%, 0.55), transparent 55%),
+    hsla(var(--hue), 70%, 62%, 0.22);
+  box-shadow: 0 0 14px hsla(var(--hue), 80%, 65%, 0.28);
+  animation-name: pop-float;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.pop-bubble:hover {
+  border-color: hsla(var(--hue), 90%, 88%, 0.9);
+}
+
+@keyframes pop-float {
+  from { transform: translate(0, 0); opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  to   { transform: translate(var(--drift), -270px); opacity: 0; }
+}
+
+.pop-burst {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  pointer-events: none;
+  animation: pop-burst 0.45s ease-out forwards;
+}
+
+@keyframes pop-burst {
+  from { transform: scale(0.4); opacity: 0.9; }
+  to   { transform: scale(4); opacity: 0; }
+}
+
+.pop-score {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.pop-score-num {
+  font-size: 17px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+
+.pop-score-label {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pomo,
+  .pomo-chip,
+  .pomo-break,
+  .pop-burst { animation: none; }
+  .pop-bubble { animation-timing-function: linear; }
+}
