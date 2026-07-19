@@ -1,6 +1,9 @@
 // The brain (CONTRACTS.md "State machine"). Owns the creature state, ticks at
 // 10Hz, drives the Pico, and emits 'change' whenever the UI should hear about it.
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   TICK_MS, PEEK_MS, STARE_MS, RAMPAGE_MIN_MS,
   STRESS_BPM, STRESS_HOLD_MS, CALM_BPM,
@@ -13,6 +16,26 @@ import { focusStatus } from './focusGuard.js';
 import { log } from './log.js';
 
 export const STATES = ['MEDITATE', 'PEEK', 'STARE', 'RAMPAGE', 'HEARTBEAT', 'BREATHE'];
+
+// ---- prefs persistence (data/ is gitignored) --------------------------------
+const PREFS_PATH = resolve(dirname(fileURLToPath(import.meta.url)), '../data/prefs.json');
+
+function loadPrefs() {
+  try {
+    return JSON.parse(fs.readFileSync(PREFS_PATH, 'utf8'));
+  } catch {
+    return {}; // first boot or unreadable — defaults apply
+  }
+}
+
+function savePrefs(prefs) {
+  try {
+    fs.mkdirSync(dirname(PREFS_PATH), { recursive: true });
+    fs.writeFileSync(PREFS_PATH, JSON.stringify(prefs, null, 2));
+  } catch (err) {
+    log('state', `could not persist prefs: ${err.message}`);
+  }
+}
 const STATE_CHAR = { MEDITATE: 'M', PEEK: 'P', STARE: 'S', RAMPAGE: 'R', BREATHE: 'B' };
 
 class StateMachine extends EventEmitter {
@@ -34,7 +57,9 @@ class StateMachine extends EventEmitter {
     // while you're focused (MEDITATE) — 'corner' companion or 'hidden' until needed.
     // phoneStand: the 3D-printed dock with the ToF behind it — sessions gate on
     // the phone being parked, and removing it mid-session is a distraction.
-    this.prefs = { blobSize: 1, calmMode: 'corner', phoneStand: false };
+    // Prefs persist to disk: a backend restart must never silently flip
+    // demo-critical toggles (this bit us three times in one test session).
+    this.prefs = { blobSize: 1, calmMode: 'corner', phoneStand: false, ...loadPrefs() };
     this.docked = null;        // true/false from the stand's ToF, null = unknown
     this.absentSince = null;   // camera says nobody at the desk since when
     this.startBlockedAt = 0;   // last "place your phone first" refusal (for the UI)
@@ -222,6 +247,7 @@ class StateMachine extends EventEmitter {
       next.phoneStand = partial.phoneStand;
     }
     this.prefs = next;
+    savePrefs(next);
     log('state', `prefs updated -> size ${next.blobSize.toFixed(2)}, calm ${next.calmMode}, stand ${next.phoneStand ? 'on' : 'off'}`);
     this.emit('change');
   }

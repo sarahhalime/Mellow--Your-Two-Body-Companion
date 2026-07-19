@@ -20,6 +20,7 @@ export function start(stateMachine, { onShake } = {}) {
   let b3Held = 0;
   let b3Fired = false;
   let docked = null;
+  let farStreak = 0;
 
   onTelemetry((t) => {
     // ---- phone stand (only meaningful when the pref is on; sent regardless) --
@@ -27,9 +28,19 @@ export function start(stateMachine, { onShake } = {}) {
       // A -1 (no reading) changes NOTHING: the ToF stalls and self-heals every
       // few seconds, and flapping dock -> unknown -> dock on every stall spammed
       // state changes. No reading = no new information; last state stands.
+      //
+      // UNDOCK is debounced (2 consecutive far frames ≈ 1s): the laser
+      // occasionally misses glossy phone glass and reads far for one frame,
+      // which flashed a false "phone REMOVED" peek while the phone sat parked.
+      // DOCK is instant — putting the phone back should feel immediate.
       let next = docked;
-      if (t.dist <= DOCK_CM) next = true;
-      else if (t.dist >= UNDOCK_CM) next = false;  // between: keep last reading
+      if (t.dist <= DOCK_CM) {
+        farStreak = 0;
+        next = true;
+      } else if (t.dist >= UNDOCK_CM) {
+        farStreak += 1;
+        if (farStreak >= 2) next = false;
+      }
       if (next !== docked) {
         docked = next;
         stateMachine.setDock(docked);
