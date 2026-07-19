@@ -17,10 +17,10 @@ import { useEffect, useRef } from 'react'
 // the ONLY code that means absence; every other code, including
 // kChestNotVisible/kFaceNotCentered/etc, still means a face is present, just
 // under imperfect conditions). Fires only on edge transitions, never per
-// frame. Grace periods are intentionally asymmetric: slow (10s) to declare
+// frame. Grace periods are intentionally asymmetric: slower (4s) to declare
 // "left", quick (3s) to declare "back" — a stale "still away" reads far
 // worse than a slightly-late "away".
-const AWAY_GRACE_MS = 10000
+const AWAY_GRACE_MS = 4000
 const PRESENT_CONFIRM_MS = 3000
 // A transient fps dip (something briefly starving the CPU) kills the
 // underlying calculator graph with a fatal `error` event -- the SDK doesn't

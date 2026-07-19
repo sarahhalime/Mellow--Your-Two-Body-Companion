@@ -86,6 +86,26 @@ Mock modes are explicit and visible in the UI status pills — never silent.
 - 🎁 [`docs/SPONSORS.md`](docs/SPONSORS.md) — what to redeem and read
 - 🗺️ [`docs/GAMEPLAN.md`](docs/GAMEPLAN.md) — the full team plan
 
+## Deployment (judge-facing hosted demo)
+
+The physical demo (Pico/Arduino body, Pi camera, SmartSpectra webcam capture)
+only ever runs locally, wired to real hardware — that part is never deployed.
+What *is* deployable is the dashboard: the same backend serves the built
+frontend from one origin (every frontend `fetch`/`WebSocket` call already uses
+a relative URL, so no separate frontend host or CORS setup is needed), with
+`MOCK_PICO=1` and `VITALS_PROVIDER=mock` standing in for the absent hardware.
+
+Deploy via [`render.yaml`](render.yaml) (Render → New → Blueprint, point at
+this repo). It builds the frontend, starts `backend/src/index.js` in
+production mode (which then also serves `frontend/dist`), and mocks hardware
+by default. Fill in the dashboard-only env vars it declares for real behavior:
+`MONGODB_URI` (Atlas), `AUTH0_DOMAIN`/`AUTH0_AUDIENCE` +
+`VITE_AUTH0_DOMAIN`/`VITE_AUTH0_CLIENT_ID`/`VITE_AUTH0_AUDIENCE`,
+`ELEVENLABS_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`. Also add the
+deployed URL to Auth0's Allowed Callback/Logout/Web Origins (pinned to
+`localhost:5173` by default) and whitelist Render's IP (or `0.0.0.0/0`) in
+Atlas's network access list.
+
 ## Checkpoints
 
 **Sat 1 PM** QNX detections on the laptop · **Sat 3 PM** kill-switch decision (QNX → MediaPipe) · **Sat 4 PM** minimum viable demo (phone grab → rampage → hardware reacts) · **Sat 11 PM** backup demo video recorded · **Sun 8:30 AM** submit.

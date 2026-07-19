@@ -22,10 +22,10 @@ export const STRESS_HOLD_MS = 3000;     // ...held this long -> "breathe with me
 export const CALM_BPM = 75;             // in BREATHE, bpm < this -> back to MEDITATE
 export const SENSOR_STALE_MS = 3000;    // no sensor packet for 3s -> sensor offline, state freezes
 // Presage face-presence ("did you leave the desk") -- the frontend's
-// SmartSpectra hook already debounces kNoFaceFound over ~10s before it ever
+// SmartSpectra hook already debounces kNoFaceFound over ~4s before it ever
 // sends {type:'presence', state:'away'}, so this is just a short backend-side
 // confirm (absorbs WS message reordering), not a second full wait.
-export const AWAY_RAMPAGE_MS = 2000;
+export const AWAY_RAMPAGE_MS = 1000;
 
 // ---- hardware ----
 export const MOCK_PICO = !!process.env.MOCK_PICO;
@@ -63,3 +63,7 @@ export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-lates
 // so the extra cost is bounded. Override with GEMINI_VISION_MODEL in .env.
 export const GEMINI_VISION_MODEL = process.env.GEMINI_VISION_MODEL || 'gemini-flash-latest';
 export const MONGODB_URI = process.env.MONGODB_URI || '';
+
+// ---- auth (backend JWT verification, see auth.js) ----
+export const AUTH0_DOMAIN = process.env.AUTH0_DOMAIN || '';
+export const AUTH0_AUDIENCE = process.env.AUTH0_AUDIENCE || '';

@@ -1,6 +1,7 @@
 // Calm coach voice. speak(text) queues lines so they never overlap.
 // Tries POST /api/tts (ElevenLabs on the backend); 200 → play the mp3 blob,
 // 204 or any failure → browser speechSynthesis at a slow, calm rate.
+import { authFetch } from './authFetch.js'
 
 const queue = []
 let playing = false
@@ -40,7 +41,7 @@ async function pump() {
 
 async function speakOnce(text) {
   try {
-    const res = await fetch('/api/tts', {
+    const res = await authFetch('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text }),

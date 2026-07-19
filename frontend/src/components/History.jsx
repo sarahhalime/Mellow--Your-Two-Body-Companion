@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { authFetch } from '../lib/authFetch.js'
 import './History.css'
 
 // Mellow's memory: cross-session history from /api/history (+ /api/history/subjects).
@@ -45,8 +46,8 @@ export default function History({ open, onClose }) {
     setLoading(true)
     const json = (r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))
     Promise.all([
-      fetch('/api/history?limit=40').then(json).catch(() => ({ sessions: [] })),
-      fetch('/api/history/subjects').then(json).catch(() => ({ subjects: [] })),
+      authFetch('/api/history?limit=40').then(json).catch(() => ({ sessions: [] })),
+      authFetch('/api/history/subjects').then(json).catch(() => ({ subjects: [] })),
     ]).then(([h, s]) => {
       if (cancelled) return
       setSessions(Array.isArray(h.sessions) ? h.sessions : [])

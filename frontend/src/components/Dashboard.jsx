@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { authFetch } from '../lib/authFetch.js'
 
 // Glass dashboard overlay: the demo failsafe surface. Everything the /ws/ui
 // payload and GET /api/session/log know — session, vitals, hardware health,
@@ -101,7 +102,7 @@ export default function Dashboard({ open, onClose, data }) {
     if (!open) return
     let cancelled = false
     const fetchLog = () => {
-      fetch('/api/session/log')
+      authFetch('/api/session/log')
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
         .then((events) => {
           if (!cancelled && Array.isArray(events)) setLog(events)

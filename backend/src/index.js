@@ -1,5 +1,7 @@
 // MELLOW backend entry point: HTTP + two WebSocket paths + UDP sensor + Pico serial.
 import http from 'node:http';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import {
@@ -21,6 +23,7 @@ import * as focusGuard from './focusGuard.js';
 import * as bodyInput from './bodyInput.js';
 import { pomodoro } from './pomodoro.js';
 import { registerFrameServer } from './vision/qnxGemini.js';
+import { requireAuth, authErrorHandler, enabled as authEnabled } from './auth.js';
 
 // A flaky sensor packet or serial hiccup must never take down the demo.
 process.on('uncaughtException', (err) => log('fatal', `uncaught: ${err.stack || err}`));
@@ -43,9 +46,12 @@ app.get('/api/status', (req, res) => {
   });
 });
 
-app.post('/api/tts', ttsHandler);
+// Auth-gated: only the browser-tab dashboard calls these (desk-mode's
+// DeskStage renders none of the panels that do) — see auth.js for why
+// /ws/ui, /ws/sensor, /frame, and /api/vitals/presage stay open.
+app.post('/api/tts', requireAuth, ttsHandler);
 
-app.post('/api/reflect', async (req, res) => {
+app.post('/api/reflect', requireAuth, async (req, res) => {
   const text = String(req.body?.text || '').trim();
   if (!text) return res.status(400).json({ error: 'missing "text"' });
   res.json(await reflect(text));
@@ -53,7 +59,7 @@ app.post('/api/reflect', async (req, res) => {
 
 // Voice/text command → intent. Offline-first: local matcher, Gemini only as a
 // tiebreaker. Never throws into the demo — worst case it returns "unknown".
-app.post('/api/command', async (req, res) => {
+app.post('/api/command', requireAuth, async (req, res) => {
   const text = String(req.body?.text || '').trim();
   if (!text) return res.status(400).json({ error: 'missing "text"' });
   try {
@@ -64,7 +70,7 @@ app.post('/api/command', async (req, res) => {
   }
 });
 
-app.get('/api/session/log', (req, res) => {
+app.get('/api/session/log', requireAuth, (req, res) => {
   res.json(sessionLog.getEvents());
 });
 
@@ -77,12 +83,27 @@ app.post('/api/vitals/presage', (req, res) => {
 });
 
 // Cross-session memory (Atlas, JSONL fallback): /api/history, /api/history/subjects
+app.use('/api/history', requireAuth);
 history.mount(app);
+
+// Catches requireAuth's UnauthorizedError as clean 401 JSON instead of
+// Express's default HTML error page. Must come after every requireAuth use.
+app.use(authErrorHandler);
 
 // QNX → Gemini vision: the Pi POSTs desk clips to /frame, Gemini decides
 // person/phone, verdict flows into the same sensor ingest as the UDP detectors.
 // Gated on an active session so idle clips cost nothing.
 registerFrameServer(app, { isActive: () => stateMachine.session.active });
+
+// ---- production static hosting ----
+// In dev, Vite serves the frontend and proxies /api + /ws here (vite.config.js).
+// In production (Render etc.) this same process serves the built frontend too,
+// since every frontend fetch()/WebSocket call uses a relative same-origin URL.
+if (process.env.NODE_ENV === 'production') {
+  const distDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../frontend/dist');
+  app.use(express.static(distDir));
+  app.get(/^(?!\/api|\/ws|\/frame).*/, (req, res) => res.sendFile(resolve(distDir, 'index.html')));
+}
 
 // ---- one WebSocketServer, upgrade-routed by pathname ----
 const server = http.createServer(app);
@@ -137,4 +158,5 @@ server.listen(PORT, () => {
   log('boot', `pico             : ${JSON.stringify(pico.status())}${MOCK_PICO ? ' (MOCK_PICO)' : ''}`);
   log('boot', `vitals provider  : ${VITALS_PROVIDER}`);
   log('boot', `ELEVENLABS_API_KEY: ${key(ELEVENLABS_API_KEY)} | ANTHROPIC_API_KEY: ${key(ANTHROPIC_API_KEY)} | PRESAGE_API_KEY: ${key(PRESAGE_API_KEY)}`);
+  log('boot', `auth (JWT)       : ${authEnabled ? 'REQUIRED on /api/tts, /api/command, /api/session/log, /api/history*' : 'off (no AUTH0_DOMAIN/AUTH0_AUDIENCE)'}`);
 });

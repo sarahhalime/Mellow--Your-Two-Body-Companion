@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
+import { setTokenGetter } from '../lib/authFetch.js'
 
 // Desk mode is a transparent, click-through, non-focusable Electron overlay
 // (see desktop/main.js) with no room for a login screen and no shared session
@@ -6,7 +8,15 @@ import { useAuth0 } from '@auth0/auth0-react'
 const IS_DESK = new URLSearchParams(window.location.search).has('desktop')
 
 export default function AuthGate({ children }) {
-  const { isLoading, isAuthenticated, error, loginWithRedirect } = useAuth0()
+  const { isLoading, isAuthenticated, error, loginWithRedirect, getAccessTokenSilently } = useAuth0()
+
+  // Feeds authFetch.js so plain fetch() callers (coach.js, VoiceCommand.jsx,
+  // etc.) can attach a bearer token without each one touching useAuth0()
+  // directly. Runs even in desk mode (IS_DESK has no login, so this just
+  // never resolves a token there — see authFetch.js's fallback).
+  useEffect(() => {
+    setTokenGetter(() => getAccessTokenSilently())
+  }, [getAccessTokenSilently])
 
   if (IS_DESK) return children
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { speak } from '../lib/coach.js'
+import { authFetch } from '../lib/authFetch.js'
 import './VoiceCommand.css'
 
 // Push-to-talk voice commands. Never always-listening: one utterance per press.
@@ -62,7 +63,7 @@ export default function VoiceCommand({ send }) {
     setBusy(true)
     setError(null)
     try {
-      const res = await fetch('/api/command', {
+      const res = await authFetch('/api/command', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: t }),
