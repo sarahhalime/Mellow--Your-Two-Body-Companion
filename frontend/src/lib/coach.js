@@ -7,6 +7,23 @@ const queue = []
 let playing = false
 let currentAudio = null
 
+// Lets VoiceCommand.jsx duck its "hey mellow" wake mic while Mellow is
+// talking, so it never hears (and reacts to) its own voice.
+const speakingListeners = new Set()
+let speaking = false
+function setSpeaking(v) {
+  if (speaking === v) return
+  speaking = v
+  for (const cb of speakingListeners) {
+    try { cb(v) } catch (err) { console.warn('[coach] speaking listener failed:', err) }
+  }
+}
+/** cb(isSpeaking:boolean) on every transition. Returns an unsubscribe fn. */
+export function onSpeakingChange(cb) {
+  speakingListeners.add(cb)
+  return () => speakingListeners.delete(cb)
+}
+
 export function speak(text) {
   if (!text) return
   queue.push(text)
@@ -23,11 +40,13 @@ export function stopSpeaking() {
     currentAudio.src = ''
     currentAudio = null
   }
+  setSpeaking(false)
 }
 
 async function pump() {
   if (playing) return
   playing = true
+  setSpeaking(true)
   while (queue.length > 0) {
     const text = queue.shift()
     try {
@@ -37,6 +56,7 @@ async function pump() {
     }
   }
   playing = false
+  setSpeaking(false)
 }
 
 async function speakOnce(text) {

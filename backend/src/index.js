@@ -6,7 +6,7 @@ import express from 'express';
 import { WebSocketServer } from 'ws';
 import {
   PORT, UDP_PORT, MOCK_PICO, VITALS_PROVIDER,
-  ELEVENLABS_API_KEY, ANTHROPIC_API_KEY, PRESAGE_API_KEY,
+  ELEVENLABS_API_KEY, ANTHROPIC_API_KEY, PRESAGE_API_KEY, GEMINI_API_KEY,
 } from './config.js';
 import { log } from './log.js';
 import * as pico from './picoSerial.js';
@@ -17,6 +17,7 @@ import { addUiClient, startUiBroadcast, broadcastEvent } from './uiSocket.js';
 import { reflect } from './reflect.js';
 import { ttsHandler } from './voice.js';
 import { resolveCommand } from './commandIntent.js';
+import { chat, resetChat } from './chat.js';
 import * as sessionLog from './sessionLog.js';
 import * as history from './history.js';
 import * as focusGuard from './focusGuard.js';
@@ -49,6 +50,7 @@ app.get('/api/status', (req, res) => {
 // Auth-gated: only the browser-tab dashboard calls these (desk-mode's
 // DeskStage renders none of the panels that do) — see auth.js for why
 // /ws/ui, /ws/sensor, /frame, and /api/vitals/presage stay open.
+// (/api/tts, /api/command, /api/chat, /api/session/log, /api/history*)
 app.post('/api/tts', requireAuth, ttsHandler);
 
 app.post('/api/reflect', requireAuth, async (req, res) => {
@@ -67,6 +69,22 @@ app.post('/api/command', requireAuth, async (req, res) => {
   } catch (err) {
     log('command', `resolve failed: ${err.message}`);
     res.json({ intent: 'unknown', args: {}, say: "Sorry, I didn't catch that.", source: 'error', heard: text });
+  }
+});
+
+// Conversational Gemini chat: multi-turn, can ask a follow-up ("what are you
+// working on?") before acting instead of guessing — the model decides per
+// turn whether to just reply or call one action. No key -> degrades to the
+// same one-shot local matcher as /api/command. Never throws into the demo.
+app.post('/api/chat', requireAuth, async (req, res) => {
+  if (req.body?.reset) resetChat();
+  const text = String(req.body?.text || '').trim();
+  if (!text) return res.json({ reply: '', intent: null, args: {}, source: 'local' });
+  try {
+    res.json(await chat(text));
+  } catch (err) {
+    log('chat', `chat failed: ${err.message}`);
+    res.json({ reply: "Sorry, I didn't catch that.", intent: null, args: {}, source: 'error' });
   }
 });
 
@@ -157,6 +175,7 @@ server.listen(PORT, () => {
   log('boot', `sensor UDP       : ${UDP_PORT}`);
   log('boot', `pico             : ${JSON.stringify(pico.status())}${MOCK_PICO ? ' (MOCK_PICO)' : ''}`);
   log('boot', `vitals provider  : ${VITALS_PROVIDER}`);
-  log('boot', `ELEVENLABS_API_KEY: ${key(ELEVENLABS_API_KEY)} | ANTHROPIC_API_KEY: ${key(ANTHROPIC_API_KEY)} | PRESAGE_API_KEY: ${key(PRESAGE_API_KEY)}`);
-  log('boot', `auth (JWT)       : ${authEnabled ? 'REQUIRED on /api/tts, /api/command, /api/session/log, /api/history*' : 'off (no AUTH0_DOMAIN/AUTH0_AUDIENCE)'}`);
+  log('boot', `ELEVENLABS_API_KEY: ${key(ELEVENLABS_API_KEY)} | ANTHROPIC_API_KEY: ${key(ANTHROPIC_API_KEY)} | PRESAGE_API_KEY: ${key(PRESAGE_API_KEY)} | GEMINI_API_KEY: ${key(GEMINI_API_KEY)}`);
+  log('boot', `chat (Gemini)    : ${GEMINI_API_KEY ? 'fully conversational (/api/chat)' : 'basic commands only (no GEMINI_API_KEY) — set one for a Siri-style chat'}`);
+  log('boot', `auth (JWT)       : ${authEnabled ? 'REQUIRED on /api/tts, /api/command, /api/chat, /api/session/log, /api/history*' : 'off (no AUTH0_DOMAIN/AUTH0_AUDIENCE)'}`);
 });

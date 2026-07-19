@@ -8,6 +8,7 @@ Anthropic (reflect.js), Presage slot (vitals.js).
 | Module | Env | Status |
 |---|---|---|
 | `gemini.js` | `GEMINI_API_KEY` (+ optional `GEMINI_MODEL`, default `gemini-flash-latest`) | **LIVE** — first rung of the reflect.js ladder (gemini → anthropic → heuristic) |
+| `../chat.js` | `GEMINI_API_KEY` | **LIVE** — fully conversational Mellow with function-calling (`POST /api/chat`); no key → falls back to the one-shot local matcher in `commandIntent.js` |
 | `mongo.js` | `MONGODB_URI` | **LIVE** — best-effort Atlas mirror of every session event (db `mellow`, collection `sessions`); JSONL stays source of truth |
 | `phoebe.js` | `PHOEBE_API_KEY` | stub — fire end-of-session summaries to a productivity agent |
 
