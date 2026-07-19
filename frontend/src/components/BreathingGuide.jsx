@@ -9,10 +9,25 @@ import { speak, stopSpeaking } from '../lib/coach.js'
 const IN_LINES = ['Breathe in… slowly', 'In… through your nose', "You're okay. In…"]
 const OUT_LINES = ['And out… let it go', 'Out… nice and slow', 'Release it… out']
 
-export default function BreathingGuide({ breatheT0 }) {
+export default function BreathingGuide({ breatheT0, send }) {
   const ringRef = useRef(null)
   const [inhale, setInhale] = useState(true)
   const lineIdx = useRef(0)
+
+  // Leave the breathing exercise: stop the breath flag AND clear any demo
+  // override, so it always resolves back to the calm (MEDITATE) state. The
+  // overlay then unmounts and the useEffect cleanup stops the coach voice.
+  const exit = () => {
+    send?.({ type: 'breathe', action: 'stop' })
+    send?.({ type: 'override', state: null })
+  }
+
+  // Escape key also leaves the exercise.
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') exit() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     let raf
@@ -47,6 +62,9 @@ export default function BreathingGuide({ breatheT0 }) {
         <span className={inhale ? 'phase-label visible' : 'phase-label'}>Breathe in</span>
         <span className={!inhale ? 'phase-label visible' : 'phase-label'}>Breathe out</span>
       </div>
+      <button className="breathing-done" onClick={exit}>
+        I'm calm — done
+      </button>
     </div>
   )
 }

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   TICK_MS, PEEK_MS, STARE_MS, RAMPAGE_MIN_MS,
   STRESS_BPM, STRESS_HOLD_MS, CALM_BPM, AWAY_RAMPAGE_MS, HEARTBEAT_MAX_MS,
+  MIN_BREATHE_MS,
 } from './config.js';
 import { current as sensorCurrent } from './sensorIngest.js';
 import * as pico from './picoSerial.js';
@@ -55,6 +56,7 @@ class StateMachine extends EventEmitter {
     this.phoneSince = null;   // when the phone became continuously visible
     this.rampageStartedAt = 0;
     this.heartbeatStartedAt = 0;   // when HEARTBEAT began (for the recovery timeout)
+    this.breathingStartedAt = 0;   // when BREATHE began (for the min-breathe guard)
     this.rampageCause = null;      // 'away' | 'phone' — which crime triggered the current RAMPAGE
     this.stressSince = null;
     this.awaySince = null;         // when the current away period started (for awaySeconds)
@@ -108,7 +110,14 @@ class StateMachine extends EventEmitter {
         this.stressSince = null;
       }
     }
-    if (this.state === 'BREATHE' && bpm < CALM_BPM) {
+    // Auto-end only AFTER a minimum breathe (a couple of cycles) — otherwise
+    // pressing Breathe while already calm (bpm already < CALM_BPM) would exit
+    // instantly and the guide would never actually run. Manual Done/Escape can
+    // still leave anytime.
+    if (
+      this.state === 'BREATHE' && bpm < CALM_BPM &&
+      Date.now() - this.breathingStartedAt > MIN_BREATHE_MS
+    ) {
       // Calmed down: back to MEDITATE (frontend shows the memo prompt on this transition).
       this.breathing = false;
       log('state', `calm reached (bpm ${bpm} < ${CALM_BPM}) — ending breathe`);
@@ -125,8 +134,10 @@ class StateMachine extends EventEmitter {
     // Pomodoro break: hold MEDITATE and ignore detections entirely. Grabbing
     // your phone on a break is the point, so Mellow must not police it.
     if (this.onBreak) return 'MEDITATE';
-    if (!this.session.active) return 'MEDITATE';
+    // Breathing is a calming exercise you can start ANY time — checked before the
+    // session gate so the Breathe button works standalone (like the demo does).
     if (this.breathing) return 'BREATHE';
+    if (!this.session.active) return 'MEDITATE';
 
     // Left the desk (Presage face-presence — already debounced ~10s in the
     // frontend hook before session.away ever flips true). Independent of the
@@ -363,7 +374,10 @@ class StateMachine extends EventEmitter {
 
   setBreathing(on) {
     this.breathing = on;
-    if (on) this.stress = false;
+    if (on) {
+      this.stress = false;
+      this.breathingStartedAt = Date.now();
+    }
     log('state', on ? 'breathe started' : 'breathe stopped');
     this.tick();
     this.emit('change');

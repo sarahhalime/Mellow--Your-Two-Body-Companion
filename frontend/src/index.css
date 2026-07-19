@@ -397,6 +397,28 @@ body {
   text-align: center;
 }
 
+/* the overlay is pointer-events:none so it doesn't block the app — the exit
+   button must re-enable pointer events to stay clickable */
+.breathing-done {
+  position: absolute;
+  bottom: 8%;
+  pointer-events: auto;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(79, 195, 247, 0.5);
+  background: rgba(79, 195, 247, 0.12);
+  color: #dff3fb;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 160ms ease, transform 160ms ease;
+}
+.breathing-done:hover {
+  background: rgba(79, 195, 247, 0.24);
+  transform: translateY(-1px);
+}
+
 .phase-label {
   position: absolute;
   left: 0;

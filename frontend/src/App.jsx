@@ -131,7 +131,7 @@ export default function App() {
         <Blob state={state} bpm={bpm} breatheT0={breatheT0.current} />
       </main>
 
-      {state === 'BREATHE' && <BreathingGuide breatheT0={breatheT0.current} />}
+      {state === 'BREATHE' && <BreathingGuide breatheT0={breatheT0.current} send={send} />}
 
       {breathePrompt && state === 'HEARTBEAT' && (
         <div className="breathe-prompt glass">

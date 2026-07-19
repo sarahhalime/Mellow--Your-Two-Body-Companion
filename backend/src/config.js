@@ -29,6 +29,9 @@ export const AWAY_RAMPAGE_MS = 1000;
 // HEARTBEAT recovery never sticks longer than this — even if real HR stays high
 // or goes unread — before easing back to MEDITATE.
 export const HEARTBEAT_MAX_MS = 30000;
+// Breathing always runs at least this long (≈2 cycles) before auto-ending on a
+// calm bpm — so pressing Breathe while already calm still does the exercise.
+export const MIN_BREATHE_MS = 16000;
 
 // ---- hardware ----
 export const MOCK_PICO = !!process.env.MOCK_PICO;
