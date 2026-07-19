@@ -1,0 +1,38 @@
+# Render blueprint for the judge-facing hosted demo.
+# Hardware (Pico/Arduino serial, Pi UDP sensor, SmartSpectra webcam capture)
+# never runs here — MOCK_PICO + VITALS_PROVIDER=mock keep the state machine
+# and UI fully functional without it. See README.md "Deployment" section.
+services:
+  - type: web
+    name: mellow
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix backend install && npm --prefix frontend install && npm --prefix frontend run build
+    startCommand: npm --prefix backend start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MOCK_PICO
+        value: "1"
+      - key: VITALS_PROVIDER
+        value: mock
+      # ---- required for real (non-mock) behavior; set in the Render dashboard ----
+      - key: MONGODB_URI
+        sync: false
+      - key: AUTH0_DOMAIN
+        sync: false
+      - key: AUTH0_AUDIENCE
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # ---- baked into the frontend bundle at build time (Vite) ----
+      - key: VITE_AUTH0_DOMAIN
+        sync: false
+      - key: VITE_AUTH0_CLIENT_ID
+        sync: false
+      - key: VITE_AUTH0_AUDIENCE
+        sync: false
