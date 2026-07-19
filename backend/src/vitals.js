@@ -139,6 +139,9 @@ class Vitals extends EventEmitter {
       rr: this.rr,
       hrv: this.hrv,
       online: this.provider === 'presage' ? this.presageOnline() : true,
+      // presage: true until the FIRST real reading lands (~30s face warmup),
+      // so the UI can say "measuring…" instead of showing the placeholder bpm.
+      measuring: this.provider === 'presage' && this.presageReceivedAt === 0,
     };
   }
 }

@@ -26,6 +26,9 @@ export const SENSOR_STALE_MS = 3000;    // no sensor packet for 3s -> sensor off
 // sends {type:'presence', state:'away'}, so this is just a short backend-side
 // confirm (absorbs WS message reordering), not a second full wait.
 export const AWAY_RAMPAGE_MS = 1000;
+// HEARTBEAT recovery never sticks longer than this — even if real HR stays high
+// or goes unread — before easing back to MEDITATE.
+export const HEARTBEAT_MAX_MS = 30000;
 
 // ---- hardware ----
 export const MOCK_PICO = !!process.env.MOCK_PICO;
