@@ -17,16 +17,18 @@ const clients = new Set();
 // (drawFace). Spoken aloud so the line lands even when nobody looks at the board.
 // `H` is deliberately absent: heartbeat re-sends on every bpm change and would
 // narrate "listening..." forever.
-// Deliberately no `I` entry: the idle caption is a GREETING, spoken once when the
-// UI opens — not every time the board returns to idle. Ending a session sends `I`
-// to the board (so the LCD reads "ready to start?") but must stay silent.
-const IDLE_GREETING = 'Mellow is awake! Ready to start?';
+// Deliberately no `I` entry: returning to idle only SHOWS the line on the LCD.
+// It is spoken in exactly one place — greeting a UI that opens while idle.
+// Ending a session gets its own farewell instead (SESSION_END_LINE).
+const IDLE_GREETING = 'Mellow is awake! Are you ready?';
+const SESSION_END_LINE = 'Good session! See you next time.';
 const FACE_LINES = {
   M: 'Focused. Good.',
   P: 'Whatcha doing?',
   S: 'I see you...',
   R: 'Put it down!',
-  B: 'Breathe in...',
+  // no `B`: the breathing guide narrates every in/out itself (BreathingGuide.jsx),
+  // so announcing the caption here just said "Breathe in..." twice.
 };
 // A flat cooldown was wrong: the escalation PEEK -> STARE -> RAMPAGE happens in
 // ~4s, so it swallowed "I see you..." and "Put it down!" — the two lines the demo
@@ -224,6 +226,15 @@ export function startUiBroadcast() {
     lastFaceAt = now;
     lastFaceChar = char;
     announce(line, 'lcd');
+  });
+
+  // Session end speaks a farewell. Hooked off the state machine rather than the
+  // dock handler so the body's button C and a voice command say it too.
+  let prevSessionActive = stateMachine.session.active;
+  stateMachine.on('change', () => {
+    const active = stateMachine.session.active;
+    if (prevSessionActive && !active) announce(SESSION_END_LINE, 'break-over');
+    prevSessionActive = active;
   });
 
   // Body cues on break transitions (Contract 2: A1 break-time, A2 break-over) —

@@ -5,6 +5,8 @@ import { onTelemetry } from './picoSerial.js';
 import * as sessionLog from './sessionLog.js';
 import { log } from './log.js';
 import { pomodoro } from './pomodoro.js';
+// uiSocket does not import this module, so this direction is cycle-free.
+import { say } from './uiSocket.js';
 
 // The ToF sits behind the 3D-printed phone stand: a docked phone reads a few cm.
 // Hysteresis so a wobbly reading at the boundary can't flap dock/undock.
@@ -66,6 +68,10 @@ export function start(stateMachine, { onShake } = {}) {
         // idle: begin a focus block (startTimer, NOT start — start() only spins
         // the internal tick loop and visibly does nothing; hard-won knowledge)
         pomodoro.startTimer();
+        // The break transitions already announce themselves (A1/A2 in uiSocket);
+        // starting a block had no cue at all, so you couldn't tell the press
+        // registered without looking at the screen.
+        say('Starting focus.', 'break-start');
         log('body', 'button B → pomodoro started');
       }
       sessionLog.add({ type: 'button', btn: 'B' });
