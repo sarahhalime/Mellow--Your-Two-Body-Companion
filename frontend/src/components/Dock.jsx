@@ -2,9 +2,11 @@
 // State overrides (demo insurance, contract 3) live in the Settings panel.
 
 // Panel tabs — the dock doubles as the tab bar for the single docked drawer.
+// Memo sits first: the golden path goes breathe → check-in, so it's the tab you
+// reach for right after the exercise.
 const TABS = [
-  { key: 'focus', label: 'Focus' },
   { key: 'memo', label: 'Memo' },
+  { key: 'focus', label: 'Focus' },
   { key: 'stats', label: 'Stats' },
   { key: 'history', label: 'History' },
   { key: 'sounds', label: 'Sounds' },
@@ -30,9 +32,13 @@ export default function Dock({ state, session, dock, send, panel, onTogglePanel 
           {sessionActive ? 'End session' : needsPhone ? 'Park phone to start' : 'Start session'}
         </button>
 
+        {/* Start-only, deliberately not a toggle: an exercise ends via its own
+            "I'm calm now" button or by switching to Focus, so a stray second
+            click on Breathe can't cut the session short mid-demo. */}
         <button
           className={`btn ${breathing ? 'btn-active' : ''}`}
-          onClick={() => send({ type: 'breathe', action: breathing ? 'stop' : 'start' })}
+          onClick={() => { if (!breathing) send({ type: 'breathe', action: 'start' }) }}
+          title={breathing ? 'Breathing — finish with "I\'m calm now"' : 'Start a breathing exercise'}
         >
           Breathe
         </button>
