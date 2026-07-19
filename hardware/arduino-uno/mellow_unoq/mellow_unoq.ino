@@ -86,7 +86,7 @@ void drawFace(char st) {
     // 'I' is idle: awake, but no session running yet. Same calm body as 'M' —
     // only the caption differs, so the board reads as ready instead of claiming
     // you're focused when you haven't started.
-    case 'I': lcd.print(" MELLOW is awake"); lcd.setCursor(0, 1); lcd.print("ready to start? "); break;
+    case 'I': lcd.print("Mellow is awake!"); lcd.setCursor(0, 1); lcd.print("Are you ready?  "); break;
     case 'M': lcd.print("  ( -  _ - ) zZ"); lcd.setCursor(0, 1); lcd.print("focused. good.");  break;
     case 'P': lcd.print("  ( o  _ - )?  "); lcd.setCursor(0, 1); lcd.print("whatcha doing?");  break;
     case 'S': lcd.print("  ( o  _ o )   "); lcd.setCursor(0, 1); lcd.print("i see you...");    break;
