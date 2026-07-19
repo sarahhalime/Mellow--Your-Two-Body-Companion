@@ -4,13 +4,40 @@ Everything here obeys [`CONTRACTS.md`](CONTRACTS.md). Rehearse this script Satur
 
 ## 1. Setup checklist (do in this order, ~5 min)
 
+> **Sat night status: we are on the MediaPipe fallback** (cut-list item 2, executed).
+> The QNX Pi never created `/dev/camera0` — the camera module isn't detected, after a
+> ribbon reseat and a clean reboot, with nothing holding the device. That's a mentor
+> question Sunday morning, not a blocker: the fallback speaks the same contract and
+> the backend can't tell the difference. If mentors fix the Pi, swap step 5 back to
+> `./sender.sh` on the Pi and everything else is unchanged.
+
 - [ ] **Hotspot ON** — the same one you rehearsed on. Laptop joined.
-- [ ] **Pi powered** + on the hotspot (green sensor pill in the UI proves it).
 - [ ] **Pico plugged in via USB** (Thonny CLOSED — it hogs the serial port).
 - [ ] `npm run preflight` — checks node, serial ports, env, backend health. Fix anything red.
 - [ ] `npm run dev` — backend on 3001, frontend on 5173.
-- [ ] Open `http://localhost:5173`, go **fullscreen**, confirm all status pills green (sensor, pico, vitals).
+- [ ] Open `http://localhost:5173`, log in, go **fullscreen**.
+- [ ] **Click Start Session** — do this BEFORE starting the detector. With no active
+      session the backend drops every frame (`{"skipped":"no active session"}`) and
+      detection looks dead when it isn't.
+- [ ] **Start the detector in its own terminal window** — it holds the laptop webcam
+      and opens an OpenCV preview, so it can't live inside `npm run dev`:
+
+      cd hardware/fallback-mediapipe
+      .venv/bin/python detect.py
+
+      Healthy output is `[mediapipe] webcam 0 -> udp://127.0.0.1:5005`. A
+      `Failed to send to clearcut` line is harmless Google telemetry — ignore it.
+      If it dies with `not authorized to capture video`, grant the terminal app
+      camera access in System Settings → Privacy & Security → Camera, then rerun.
+- [ ] Park that window **behind the browser** — clicking its preview and pressing `q`
+      kills detection mid-pitch.
+- [ ] Confirm pills green (pico, vitals) and the backend log shows state changes
+      (`MEDITATE -> PEEK`) when you wave the phone at the laptop camera.
 - [ ] Volume up. Phone (the prop) face-down next to the creature.
+
+**Camera framing note:** detection now runs off the *laptop* webcam, not the Pi. The
+phone has to be visible to the laptop, so sit where the built-in camera sees your
+hands — rehearse the phone grab at the angle you'll actually demo from.
 
 ## 2. The golden path, click-by-click
 
@@ -62,7 +89,8 @@ Upload it somewhere reachable offline (local copy on two laptops). This video is
 
 **Cut list (execute top-down when behind):**
 1. servo → LED-only
-2. QNX → MediaPipe fallback (`hardware/fallback-mediapipe/detect.py`, same contract)
+2. ~~QNX → MediaPipe fallback~~ **— DONE Sat ~11 PM.** Running on
+   `hardware/fallback-mediapipe/detect.py`, same contract. See section 1.
 3. sentiment scoring → raw reflections
 4. home screen
 5. conversational check-in → one-way voice
