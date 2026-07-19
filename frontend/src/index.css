@@ -656,13 +656,6 @@ body {
   padding-top: 14px;
 }
 
-/* Account is the first section now; its rule would just underline the panel
-   header, so only the sections after it get a divider. */
-.settings-panel > .settings-group-title:first-of-type {
-  margin-top: 0;
-  border-top: none;
-  padding-top: 0;
-}
 
 .settings-sub {
   font-size: 13.5px;
@@ -1091,8 +1084,9 @@ html.desk-mode body {
 /* The focus panel is the one drawer that hides the chip while it's open
    (PomodoroChip `hidden`), so it reclaims that space instead of leaving a gap. */
 .pomo {
-  top: 88px;
-  max-height: calc(100vh - 238px); /* same 150px dock clearance, 44px higher up */
+  /* was raised to 88px back when opening this panel hid the chip; the chip now
+     stays visible during a session, so this docks like every other drawer. */
+  top: 132px;
 }
 
 /* quiet scrollbar inside the drawer */

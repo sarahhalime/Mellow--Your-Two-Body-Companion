@@ -239,7 +239,7 @@ export default function App() {
       />
       <Soundboard open={panel === 'sounds'} onClose={closePanel} />
       <Pomodoro open={panel === 'focus'} onClose={closePanel} data={data} send={send} />
-      <PomodoroChip data={data} hidden={panel === 'focus'} onClick={() => setPanel('focus')} />
+      <PomodoroChip data={data} onClick={() => setPanel('focus')} />
       <PomodoroBreak data={data} send={send} />
       <VoiceCommand send={send} />
       <History open={panel === 'history'} onClose={closePanel} />
