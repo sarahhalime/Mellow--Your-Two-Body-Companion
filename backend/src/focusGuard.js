@@ -14,8 +14,11 @@ import * as sessionLog from './sessionLog.js';
 import { log } from './log.js';
 
 // ---- tunables ----
-const POLL_MS = 5000;            // how often we ask macOS what's in front
-const OFFTASK_HOLD_MS = 8000;    // must be off-task this long before Mellow speaks
+// Tuned for the demo: a callout should land ~5s after you open the wrong tab.
+// Two readings still required, so a tab you pass through on the way somewhere
+// else doesn't trip it — but the window is now 2s+3s instead of 5s+8s.
+const POLL_MS = 2000;            // how often we ask macOS what's in front
+const OFFTASK_HOLD_MS = 3000;    // must be off-task this long before Mellow speaks
 const OFFTASK_MIN_READINGS = 2;  // ...and across this many consecutive readings
 const NAG_COOLDOWN_MS = 60000;   // at most one nag per minute
 const OSASCRIPT_TIMEOUT_MS = 3000;

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { useAuth0 } from '@auth0/auth0-react'
 import { useMellowSocket } from './lib/ws.js'
 import { usePresageDeskVitals } from './lib/presageDeskVitals.js'
+import { speak } from './lib/coach.js'
 import Blob from './components/Blob.jsx'
 import DeskStage from './components/DeskStage.jsx'
 import StatusPills from './components/StatusPills.jsx'
@@ -29,8 +31,38 @@ const STATE_COLORS = {
   HEARTBEAT: '#ff4d6d',
 }
 
+// Auth0's user.picture is a REMOTE url (Google/gravatar), and this app has to
+// survive venue wifi — so the initials render first and the photo only replaces
+// them once it has actually loaded. Offline you get a clean monogram, never a
+// broken-image icon.
+function Avatar({ user }) {
+  const [loaded, setLoaded] = useState(false)
+  const initial =
+    (user?.given_name || user?.nickname || user?.name || user?.email || '?')
+      .trim()
+      .charAt(0)
+      .toUpperCase()
+
+  return (
+    <span className="avatar" title={user?.email || undefined} aria-hidden="true">
+      {!loaded && <span className="avatar-initial">{initial}</span>}
+      {user?.picture && (
+        <img
+          className="avatar-img"
+          src={user.picture}
+          alt=""
+          referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)}
+          style={loaded ? undefined : { opacity: 0 }}
+        />
+      )}
+    </span>
+  )
+}
+
 export default function App() {
-  const { connected, data, reflection, nag, shake, send } = useMellowSocket()
+  const { connected, data, reflection, nag, shake, say, send } = useMellowSocket()
+  const { user, logout, isAuthenticated } = useAuth0()
   // no-ops outside the Electron desk-mode window; forwards debounced
   // face-presence edges to the backend (CONTRACTS.md {type:'presence'}).
   usePresageDeskVitals((presence) => send({ type: 'presence', state: presence }))
@@ -60,6 +92,16 @@ export default function App() {
     const t = setTimeout(() => setShaking(false), 900)
     return () => clearTimeout(t)
   }, [shake])
+
+  // Speak whatever Mellow just put on the LCD (Contract 3 `say`), so a line
+  // nobody is looking at still lands. Same coach queue as the focus-guard nag,
+  // so the two can never talk over each other.
+  const lastSayAt = useRef(0)
+  useEffect(() => {
+    if (!say?.receivedAt || say.receivedAt === lastSayAt.current) return
+    lastSayAt.current = say.receivedAt
+    if (say.text) speak(say.text)
+  }, [say])
 
   // anchor for the shared 8s breathing clock (blob + guide stay in sync)
   const breatheT0 = useRef(0)
@@ -122,7 +164,21 @@ export default function App() {
           MELLOW
           <span className="wordmark-state">{state.toLowerCase()}</span>
         </div>
-        <StatusPills connected={connected} data={data} />
+        <div className="top-bar-right">
+          <StatusPills connected={connected} data={data} />
+          {isAuthenticated && (
+            <div className="account-cluster">
+              <button
+                className="btn btn-tiny btn-danger-soft logout-btn"
+                onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}
+                title={user?.email ? `Signed in as ${user.email}` : 'Log out'}
+              >
+                Logout
+              </button>
+              <Avatar user={user} />
+            </div>
+          )}
+        </div>
       </header>
 
       <main className="stage">
@@ -168,6 +224,7 @@ export default function App() {
         onClose={closePanel}
         prefs={prefs}
         send={send}
+        state={state}
       />
 
       <Dock

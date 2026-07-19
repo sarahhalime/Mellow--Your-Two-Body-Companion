@@ -16,7 +16,7 @@
 }
 
 .fg-label {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   opacity: 0.62;
@@ -32,7 +32,7 @@
   padding: 7px 10px;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: 14.5px;
   outline: none;
 }
 .fg-input:focus {
@@ -51,7 +51,7 @@
   padding: 8px 12px;
   border-radius: 999px;
   max-width: min(46vw, 340px);
-  font-size: 12px;
+  font-size: 13.5px;
   pointer-events: auto;
 }
 
@@ -90,7 +90,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .fg-edit {
@@ -99,7 +99,7 @@
   color: inherit;
   opacity: 0.45;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   padding: 0 0 0 2px;
 }
 .fg-edit:hover { opacity: 0.9; }
@@ -115,7 +115,7 @@
   padding: 13px 18px;
   border-radius: 14px;
   text-align: center;
-  font-size: 14px;
+  font-size: 15.5px;
   line-height: 1.45;
   border: 1px solid rgba(255, 180, 84, 0.4);
   animation: fg-rise 0.32s ease-out;
@@ -124,7 +124,7 @@
 .fg-toast-where {
   display: block;
   margin-top: 6px;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
   opacity: 0.55;

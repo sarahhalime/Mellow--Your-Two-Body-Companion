@@ -45,6 +45,7 @@ tell them apart. One command per line (`\n`-terminated ASCII):
 
 | Command | Meaning | Body performance |
 |---|---|---|
+| `I` | idle / awake | same calm glow as `M`, LCD reads "MELLOW is awake / ready to start?" — sent when no session is running |
 | `M` | meditate | slow warm amber glow |
 | `P` | peek | dim white |
 | `S` | stare | sharp white + low buzzer hum (+ slow servo turn) |
@@ -133,6 +134,23 @@ When the user drifts off-task (see focus guard below):
 ```json
 {"type": "nag", "text": "<one-line quip>", "app": "Google Chrome", "url": "https://..."}
 ```
+
+Anything Mellow puts on the **LCD** is mirrored to voice, so a line that nobody is
+looking at still gets heard:
+
+```json
+{"type": "say", "text": "break's over", "reason": "lcd"}
+```
+
+`reason` ∈ `lcd | break-start | break-over` — why the line was spoken, for UI labeling
+and logs. The frontend speaks it through the same `coach.js` → `/api/tts` path as
+`nag` (ElevenLabs, browser `speechSynthesis` when keyless). The backend never does
+TTS itself. Every `L<text>`, `A1`, and `A2` sent on Contract 2 emits one of these.
+
+**`say` is unicast, not broadcast** — it goes to the oldest connected window only.
+The desk overlay and a browser tab are separate origins and cannot agree on a
+speaker between themselves, so two windows would talk over each other in two
+different voices. Every other event type is still broadcast to all clients.
 
 Additive fields on the `state` payload (never remove or rename existing ones):
 

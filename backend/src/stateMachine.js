@@ -206,7 +206,11 @@ class StateMachine extends EventEmitter {
     }
 
     // Body performance: single char for most states, live H<bpm> for HEARTBEAT.
+    // MEDITATE covers both "idle, no session" and "working, focused" — the board
+    // can't tell those apart on its own, so send `I` for the former (Contract 2)
+    // and it shows "ready to start?" instead of claiming you're focused.
     if (next === 'HEARTBEAT') pico.send(`H${this.bpm}`);
+    else if (next === 'MEDITATE' && !this.session.active) pico.send('I');
     else pico.send(STATE_CHAR[next]);
 
     vitals.setState(next);
@@ -245,7 +249,17 @@ class StateMachine extends EventEmitter {
     this.awayRampageSince = null;
     sessionLog.startSession(this.session.startedAt);
     log('state', 'session started');
+    this.refreshIdleFace();
     this.emit('change');
+  }
+
+  /** MEDITATE maps to two different body chars depending on whether a session is
+   *  running (`I` idle vs `M` focused), and starting/ending a session does not
+   *  change the state itself — so nothing would be re-sent and the board would
+   *  keep showing the wrong caption. Push the right one explicitly. */
+  refreshIdleFace() {
+    if (this.state !== 'MEDITATE') return;
+    pico.send(this.session.active ? 'M' : 'I');
   }
 
   endSession() {
@@ -263,6 +277,7 @@ class StateMachine extends EventEmitter {
     this.awayRampageSince = null;
     log('state', 'session ended');
     this.tick(); // drop back to MEDITATE immediately
+    this.refreshIdleFace(); // ...and back to the idle caption, not "focused"
     this.emit('change');
   }
 

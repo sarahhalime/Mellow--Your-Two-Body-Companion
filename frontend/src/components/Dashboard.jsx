@@ -128,7 +128,13 @@ export default function Dashboard({ open, onClose, data }) {
 
   const memos = log.filter((e) => e.type === 'memo' || e.type === 'reflection')
   const activity = log.filter((e) => e.type === 'state').slice(-8).reverse()
-  const shortPort = hw?.picoPort ? hw.picoPort.split('/').pop() : null
+  // Same trim as the top-bar pill: /dev/tty.usbmodem27330749722 -> "749722".
+  const shortPort = (() => {
+    const dev = hw?.picoPort?.split('/').pop()
+    if (!dev) return null
+    const bare = dev.replace(/^(tty|cu)\./, '')
+    return bare.length > 8 ? bare.slice(-6) : bare
+  })()
 
   return (
     <aside className="dashboard glass">
@@ -153,7 +159,7 @@ export default function Dashboard({ open, onClose, data }) {
             </div>
             <div className="dash-stat">
               <span className="dash-stat-value">{session?.phoneGrabs ?? 0}</span>
-              <span className="dash-stat-label">grabs</span>
+              <span className="dash-stat-label">phone grabs</span>
             </div>
             <div className="dash-stat">
               <span className="dash-stat-value">{fmtDuration(streak)}</span>
@@ -197,7 +203,7 @@ export default function Dashboard({ open, onClose, data }) {
           />
           <HealthRow
             tone={hw?.mock ? 'amber' : hw?.pico ? 'green' : 'red'}
-            label="pico"
+            label="arduino"
             value={hw?.mock ? 'MOCK' : hw?.pico ? shortPort || 'connected' : 'offline'}
           />
           <HealthRow

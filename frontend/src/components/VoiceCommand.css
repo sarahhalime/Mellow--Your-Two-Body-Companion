@@ -5,12 +5,12 @@
   top: 92px;
   right: 24px;
   z-index: 30;
-  width: 268px;
-  padding: 16px 16px 14px;
-  border-radius: 20px;
+  width: 390px;
+  padding: 24px 24px 22px;
+  border-radius: 24px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 13px;
   overflow: hidden;
   animation: rise 400ms ease both;
 }
@@ -23,7 +23,7 @@
 }
 
 .voicecmd-title {
-  font-size: 10px;
+  font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.22em;
   font-weight: 700;
@@ -44,13 +44,13 @@
   justify-content: center;
   gap: 9px;
   width: 100%;
-  padding: 11px 14px;
+  padding: 15px 18px;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
-  border-radius: 14px;
+  border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.09);
   background: rgba(255, 255, 255, 0.05);
   transition: background 180ms ease, border-color 180ms ease, transform 120ms ease;
@@ -65,8 +65,8 @@
 }
 
 .voicecmd-mic-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--ink-dim);
   flex: none;
@@ -92,14 +92,22 @@
   flex: 1;
   min-width: 0;
   font: inherit;
-  font-size: 12px;
+  font-size: 15px;
   color: var(--ink);
-  padding: 9px 11px;
-  border-radius: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.09);
   background: rgba(255, 255, 255, 0.05);
   outline: none;
 }
+/* Keep the submit button in scale with the enlarged input beside it — it's a
+   generic .btn-tiny and would otherwise read as a leftover from the old size. */
+.voicecmd-form .btn {
+  font-size: 14px;
+  padding: 13px 18px;
+  border-radius: 14px;
+}
+
 .voicecmd-input::placeholder { color: var(--ink-dim); opacity: 0.7; }
 .voicecmd-input:focus { border-color: color-mix(in srgb, var(--state-color) 45%, transparent); }
 
