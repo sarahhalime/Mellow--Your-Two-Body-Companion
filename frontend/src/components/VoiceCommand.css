@@ -5,7 +5,8 @@
   top: 92px;
   right: 24px;
   z-index: 30;
-  width: 268px;
+  width: 292px;
+  max-height: calc(100vh - 130px);
   padding: 16px 16px 14px;
   border-radius: 20px;
   display: flex;
@@ -21,6 +22,27 @@
   align-items: baseline;
   gap: 8px;
 }
+
+.voicecmd-head-right {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.voicecmd-reset {
+  appearance: none;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.voicecmd-reset:hover { color: var(--ink); }
 
 .voicecmd-title {
   font-size: 10px;
@@ -82,6 +104,71 @@
   50% { opacity: 0.45; transform: scale(0.78); }
 }
 
+/* "hey mellow" wake-word toggle — opt-in always-listening mode */
+.voicecmd-wake-toggle {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink-dim);
+  cursor: pointer;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: transparent;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+.voicecmd-wake-toggle:hover { background: rgba(255, 255, 255, 0.05); color: var(--ink); }
+.voicecmd-wake-toggle.is-on {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--state-color) 16%, rgba(255, 255, 255, 0.04));
+  border-color: color-mix(in srgb, var(--state-color) 38%, transparent);
+}
+.voicecmd-wake-toggle.is-on .voicecmd-mic-dot {
+  background: var(--state-color);
+  box-shadow: 0 0 8px var(--state-color);
+  animation: voicecmd-pulse 1.6s ease-in-out infinite;
+}
+
+.voicecmd-wake-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.05);
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+.voicecmd-wake-status .voicecmd-mic-dot {
+  background: var(--ink-dim);
+  animation: voicecmd-pulse 2.2s ease-in-out infinite;
+}
+.voicecmd-wake-status.is-armed {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--state-color) 24%, rgba(255, 255, 255, 0.05));
+  border-color: color-mix(in srgb, var(--state-color) 45%, transparent);
+}
+.voicecmd-wake-status.is-armed .voicecmd-mic-dot {
+  background: var(--state-color);
+  box-shadow: 0 0 10px var(--state-color);
+  animation: voicecmd-pulse 0.8s ease-in-out infinite;
+}
+.voicecmd-wake-status.is-processing {
+  color: var(--ink-dim);
+  font-style: italic;
+}
+.voicecmd-wake-status.is-processing .voicecmd-mic-dot { animation: none; opacity: 0.4; }
+
 .voicecmd-form {
   display: flex;
   gap: 7px;
@@ -108,21 +195,59 @@
   line-height: 1.4;
   color: var(--ink);
   word-break: break-word;
+  opacity: 0.85;
+  font-style: italic;
 }
 
-.voicecmd-result {
+.voicecmd-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 320px;
+  padding-right: 2px;
+}
+
+.voicecmd-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 88%;
+  padding: 8px 11px;
+  border-radius: 13px;
+  font-size: 12.5px;
+  line-height: 1.42;
+  word-break: break-word;
+  animation: rise 220ms ease both;
+}
+
+.voicecmd-bubble-user {
+  align-self: flex-end;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--state-color) 22%, rgba(255, 255, 255, 0.06));
+  border: 1px solid color-mix(in srgb, var(--state-color) 35%, transparent);
+}
+
+.voicecmd-bubble-mellow {
+  align-self: flex-start;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.voicecmd-bubble-mellow.is-thinking { color: var(--ink-dim); font-style: italic; }
+
+.voicecmd-bubble-meta {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
+  gap: 6px;
+}
+
+.voicecmd-label {
+  font-size: 10px;
   font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--state-color);
 }
-.voicecmd-result.is-unknown { color: var(--red); }
-
-.voicecmd-arrow { opacity: 0.7; }
-
-.voicecmd-label { letter-spacing: 0.02em; }
 
 .voicecmd-source {
   font-size: 9px;
@@ -133,13 +258,6 @@
   border-radius: 6px;
   padding: 2px 5px;
   margin-left: auto;
-}
-
-.voicecmd-say {
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--ink-dim);
-  word-break: break-word;
 }
 
 .voicecmd-error {

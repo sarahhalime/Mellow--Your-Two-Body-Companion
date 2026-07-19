@@ -1,5 +1,5 @@
 // Auth0 JWT verification for the browser-only REST routes (tts, command,
-// session/log, history*). Optional by design, same as the frontend's login
+// chat, session/log, history*). Optional by design, same as the frontend's login
 // gate (main.jsx) — unset AUTH0_DOMAIN/AUTH0_AUDIENCE and requireAuth is a
 // no-op, so a dead venue Wi-Fi or an unconfigured Auth0 tenant never blocks
 // the demo. Never applied to /ws/ui, /ws/sensor, /frame, or
