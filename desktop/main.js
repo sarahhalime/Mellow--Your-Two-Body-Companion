@@ -16,6 +16,21 @@ let win = null
 let blobRect = null // reported by the renderer: {x, y, w, h} in window coords
 let interactive = false
 
+// macOS resets a window's all-Spaces / over-fullscreen behavior every time
+// alwaysOnTop is changed, so this must be re-applied after ANY setAlwaysOnTop
+// call — otherwise the overlay drops off when you swipe Spaces or an app goes
+// fullscreen. `visibleOnFullScreen` lets it float over other apps' fullscreen
+// (which live on their own Space); `skipTransformProcessType` stops Electron
+// from flipping the app to a foreground activation policy, which would pull it
+// back to a single Space.
+function keepOnAllSpaces() {
+  if (!win) return
+  win.setVisibleOnAllWorkspaces(true, {
+    visibleOnFullScreen: true,
+    skipTransformProcessType: true,
+  })
+}
+
 function createWindow() {
   const { bounds } = screen.getPrimaryDisplay()
   win = new BrowserWindow({
@@ -44,9 +59,9 @@ function createWindow() {
     },
   })
 
-  // float above everything, on every space/desktop
+  // float above everything, on every Space/desktop (incl. over fullscreen apps)
   win.setAlwaysOnTop(true, 'screen-saver')
-  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  keepOnAllSpaces()
 
   // start fully click-through; the cursor poller flips this near the blob
   win.setIgnoreMouseEvents(true, { forward: true })
@@ -114,6 +129,8 @@ ipcMain.on('mellow:state', (_e, { state, calmMode } = {}) => {
   } else {
     win.setAlwaysOnTop(false)
   }
+  // setAlwaysOnTop() just reset the Spaces/fullscreen behavior on macOS — restore it.
+  keepOnAllSpaces()
 })
 
 ipcMain.on('mellow:quit', () => app.quit())
@@ -122,6 +139,13 @@ ipcMain.on('mellow:quit', () => app.quit())
 ipcMain.handle('mellow:presage-key', () => PRESAGE_API_KEY)
 
 app.whenReady().then(() => {
+  // Accessory (agent) app: no Dock icon, and — crucially — allowed to float
+  // OVER other apps' native fullscreen instead of being shoved onto its own
+  // Space. A regular app can't overlay a fullscreen window; an accessory can.
+  if (process.platform === 'darwin' && app.setActivationPolicy) {
+    app.setActivationPolicy('accessory')
+  }
+
   // This window is focusable:false and click-through by design, so a native
   // OS permission dialog for the camera would never get interacted with --
   // grant it programmatically, but only to this app's own bundled page
