@@ -17,6 +17,9 @@ const STATE_PARAMS = {
   PEEK: { amp: 6, speed: 0.5, r: 103, eyeL: 0.1, eyeR: 0.55, track: 0.85, lean: 9, color: '#c9cfdb' },
   STARE: { amp: 1.2, speed: 0.1, r: 107, eyeL: 1, eyeR: 1, track: 0, lean: 0, color: '#ffffff' },
   RAMPAGE: { amp: 20, speed: 5.5, r: 112, eyeL: 0.8, eyeR: 0.8, track: 0.2, lean: 0, color: '#ff2d3e' },
+  // eyes shut for the exercise. A bare vertical squash reads as a squint, so the
+  // lid arcs below fade in as they close — set eyeL/eyeR to 0.72 to match MEDITATE
+  // instead if the open-eyed version reads better.
   BREATHE: { amp: 5, speed: 0.4, r: 108, eyeL: 0.04, eyeR: 0.04, track: 0, lean: 0, color: '#4fc3f7' },
   HEARTBEAT: { amp: 7, speed: 0.8, r: 106, eyeL: 0.68, eyeR: 0.68, track: 0.5, lean: 0, color: '#ff4d6d' },
 }
@@ -57,6 +60,8 @@ export default function Blob({ state, bpm, breatheT0 }) {
   const stopOuterRef = useRef(null)
   const eyeLRef = useRef(null)
   const eyeRRef = useRef(null)
+  const lidLRef = useRef(null)
+  const lidRRef = useRef(null)
   const pupilLRef = useRef(null)
   const pupilRRef = useRef(null)
   const browsRef = useRef(null)
@@ -194,6 +199,18 @@ export default function Blob({ state, bpm, breatheT0 }) {
         `translate(${CX + 36} ${CY + EYE_Y}) scale(1 ${openR.toFixed(3)})`
       )
 
+      // Closed lids: fade in over the last stretch of the close so "asleep" never
+      // looks like "squinting". Keyed off the interpolated target, so a blink in
+      // an open-eyed state doesn't flash them.
+      const lid = Math.min(1, Math.max(0, (0.3 - cur.eyeL) / 0.22))
+      if (lidLRef.current) lidLRef.current.setAttribute('opacity', lid.toFixed(3))
+      if (lidRRef.current) lidRRef.current.setAttribute('opacity', lid.toFixed(3))
+      // ...and fade the eyes themselves out underneath, or the squashed sclera
+      // shows as a pale smear behind the lid line.
+      const eyeAlpha = (1 - lid).toFixed(3)
+      eyeLRef.current.setAttribute('opacity', eyeAlpha)
+      eyeRRef.current.setAttribute('opacity', eyeAlpha)
+
       // ---- pupils: subtle mouse tracking + slow drift ----
       const drift = 2.2 * Math.sin(now / 2600)
       const px = cur.track * (7 * mouse.x + drift)
@@ -302,6 +319,22 @@ export default function Blob({ state, bpm, breatheT0 }) {
           <g ref={eyeRRef}>
             <ellipse rx="17" ry="24" fill="#f5f7fc" opacity="0.96" />
             <circle ref={pupilRRef} r="9" fill="#161a28" />
+          </g>
+
+          {/* closed eyelids — a gentle downward curve, only visible once the
+              eyes are actually shut (BREATHE). Unscaled, so they keep their
+              shape while the eye group squashes to nothing underneath. */}
+          <g stroke="#2a3550" strokeWidth="6" strokeLinecap="round" fill="none">
+            <path
+              ref={lidLRef}
+              opacity="0"
+              d={`M ${CX - 54} ${CY - 20} Q ${CX - 36} ${CY - 6} ${CX - 18} ${CY - 20}`}
+            />
+            <path
+              ref={lidRRef}
+              opacity="0"
+              d={`M ${CX + 18} ${CY - 20} Q ${CX + 36} ${CY - 6} ${CX + 54} ${CY - 20}`}
+            />
           </g>
 
           {/* angry brows, only visible in RAMPAGE */}
