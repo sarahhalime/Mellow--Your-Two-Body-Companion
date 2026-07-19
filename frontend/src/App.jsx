@@ -7,7 +7,8 @@ import StatusPills from './components/StatusPills.jsx'
 import Dock from './components/Dock.jsx'
 import BreathingGuide from './components/BreathingGuide.jsx'
 import MemoPanel from './components/MemoPanel.jsx'
-import Soundboard, { playFAH } from './components/Soundboard.jsx'
+import Soundboard from './components/Soundboard.jsx'
+import { playRampageSound } from './lib/rampageAudio.js'
 import Dashboard from './components/Dashboard.jsx'
 import Settings from './components/Settings.jsx'
 import Pomodoro, { PomodoroChip, PomodoroBreak } from './components/Pomodoro.jsx'
@@ -71,12 +72,13 @@ export default function App() {
     if (state === 'BREATHE' && prev !== 'BREATHE') {
       breatheT0.current = performance.now()
     }
-    // entering RAMPAGE auto-fires FAH (15s cooldown so flapping can't spam it)
+    // entering RAMPAGE fires the chosen audio (beep or a shuffled brain-rot
+    // clip). 15s cooldown so flapping can't spam it.
     if (state === 'RAMPAGE' && prev !== 'RAMPAGE') {
       const now = Date.now()
       if (now - lastFahAt.current > 15000) {
         lastFahAt.current = now
-        playFAH()
+        playRampageSound()
       }
     }
     // a breathe session just ended → auto-open the memo panel once

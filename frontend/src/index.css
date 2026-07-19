@@ -571,6 +571,32 @@ body {
 }
 .settings-choices .btn-tiny { flex: 1; }
 
+/* rampage-sound brain-rot track picker */
+.sfx-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.sfx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sfx-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sfx-check input { accent-color: var(--state-color); cursor: pointer; }
+
 .reflection {
   border-left: 2px solid color-mix(in srgb, var(--state-color) 60%, transparent);
   padding: 4px 0 4px 14px;

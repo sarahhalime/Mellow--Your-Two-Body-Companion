@@ -1,1 +1,12 @@
-[]
+[
+  { "name": "VINE BOOM", "file": "vine-boom.mp3" },
+  { "name": "VINE BOOM 2", "file": "vine-boom-sound-effect_KT89XIq.mp3" },
+  { "name": "ANIME WOW", "file": "anime-wow-sound-effect.mp3" },
+  { "name": "FAHHH", "file": "fahhhhhhhhhhhhhh.mp3" },
+  { "name": "PERFECT FART", "file": "perfect-fart.mp3" },
+  { "name": "SPONGEBOB FAIL", "file": "spongebob-fail.mp3" },
+  { "name": "TF NEMESIS", "file": "tf_nemesis.mp3" },
+  { "name": "TUCO GET OUT", "file": "tuco-get-out.mp3" },
+  { "name": "UNDERTAKER BELL", "file": "undertakers-bell_2UwFCIe.mp3" },
+  { "name": "ERROR", "file": "error_CDOxCYm.mp3" }
+]

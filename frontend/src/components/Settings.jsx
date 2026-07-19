@@ -2,13 +2,33 @@
 // you're focused. Changes go to the backend as {type:'prefs', prefs:{...}} and
 // broadcast back to every window (this tab AND the desk overlay stay in sync).
 
+import { useState, useEffect } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
+import {
+  getAudioMode, setAudioMode, loadTracks,
+  getEnabledSet, setEnabledSet, previewTrack,
+} from '../lib/rampageAudio.js'
 
 const SIZE_MIN = 0.5 // small
 const SIZE_MAX = 1.0 // medium
 
 export default function Settings({ open, onClose, prefs, send }) {
   const { user, logout } = useAuth0()
+
+  // Rampage audio (local to this browser): beep vs shuffled brain-rot clips.
+  const [audioMode, setMode] = useState(getAudioMode())
+  const [tracks, setTracks] = useState([])
+  const [enabled, setEnabled] = useState(() => getEnabledSet()) // null = all clips
+  useEffect(() => { loadTracks().then(setTracks) }, [])
+
+  const chooseMode = (m) => { setAudioMode(m); setMode(m) }
+  const isOn = (file) => !enabled || enabled.has(file)
+  const toggleTrack = (file) => {
+    const next = new Set(enabled ?? tracks.map((t) => t.file))
+    next.has(file) ? next.delete(file) : next.add(file)
+    setEnabledSet(next)
+    setEnabled(next)
+  }
 
   if (!open) return null
 
@@ -94,6 +114,58 @@ export default function Settings({ open, onClose, prefs, send }) {
           Off
         </button>
       </div>
+
+      <div className="settings-label settings-group-title">Rampage sound</div>
+      <div className="settings-choices">
+        <button
+          className={`btn btn-tiny ${audioMode === 'beep' ? 'btn-active' : ''}`}
+          onClick={() => chooseMode('beep')}
+        >
+          Beep
+        </button>
+        <button
+          className={`btn btn-tiny ${audioMode === 'brainrot' ? 'btn-active' : ''}`}
+          onClick={() => chooseMode('brainrot')}
+        >
+          Brain rot
+        </button>
+      </div>
+      {audioMode === 'beep' ? (
+        <p className="settings-sub settings-sub-dim">
+          A synth beep on every rampage (the hardware buzzer beeps too).
+        </p>
+      ) : tracks.length === 0 ? (
+        <p className="settings-sub settings-sub-dim">
+          No clips yet — drop <code>.mp3</code> files in{' '}
+          <code>frontend/public/sfx/</code>, list them in{' '}
+          <code>manifest.json</code>, then reload.
+        </p>
+      ) : (
+        <>
+          <p className="settings-sub">Shuffles a random ticked clip each rampage:</p>
+          <ul className="sfx-list">
+            {tracks.map((t) => (
+              <li key={t.file} className="sfx-row">
+                <label className="sfx-check">
+                  <input
+                    type="checkbox"
+                    checked={isOn(t.file)}
+                    onChange={() => toggleTrack(t.file)}
+                  />
+                  <span>{t.name}</span>
+                </label>
+                <button
+                  className="btn btn-ghost btn-tiny"
+                  onClick={() => previewTrack(t.file)}
+                  aria-label={`preview ${t.name}`}
+                >
+                  ▶
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       {user && (
         <>

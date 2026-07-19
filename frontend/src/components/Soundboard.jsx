@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 
-// Meme soundboard. Built-in sounds are synthesized with WebAudio (no files,
-// no network). Extra sounds can be dropped into public/sfx/ + listed in
-// manifest.json — see public/sfx/README.md.
+// Meme soundboard. Sounds are the real clips dropped into public/sfx/ and
+// listed in manifest.json (see public/sfx/README.md). The one synthesized
+// sound left is FAH — it's the "Beep" rampage mode + the fallback when no
+// clips are available; it lives here so playFAH stays with its siblings.
 
 let ctx = null
 function ac() {
@@ -10,8 +11,6 @@ function ac() {
   if (ctx.state === 'suspended') ctx.resume()
   return ctx
 }
-
-// tiny helpers ---------------------------------------------------------------
 
 function env(c, t0, peak, attack, decay) {
   const g = c.createGain()
@@ -21,15 +20,6 @@ function env(c, t0, peak, attack, decay) {
   g.connect(c.destination)
   return g
 }
-
-function noiseBuffer(c, seconds) {
-  const buf = c.createBuffer(1, c.sampleRate * seconds, c.sampleRate)
-  const data = buf.getChannelData(0)
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-  return buf
-}
-
-// patches --------------------------------------------------------------------
 
 function playFAH() {
   // short pitch-bent sawtooth "fah" formant blip
@@ -49,110 +39,19 @@ function playFAH() {
   o.stop(t + 0.3)
 }
 
-function playBRUH() {
-  // two detuned squares dropping an octave — deadpan "bruh"
-  const c = ac()
-  const t = c.currentTime
-  const g = env(c, t, 0.35, 0.02, 0.3)
-  for (const det of [0, -12]) {
-    const o = c.createOscillator()
-    o.type = 'square'
-    o.frequency.setValueAtTime(190 * Math.pow(2, det / 1200), t)
-    o.frequency.exponentialRampToValueAtTime(92, t + 0.28)
-    const f = c.createBiquadFilter()
-    f.type = 'lowpass'
-    f.frequency.value = 900
-    o.connect(f).connect(g)
-    o.start(t)
-    o.stop(t + 0.35)
-  }
-}
-
-function playBOOM() {
-  // low sine drop + a burst of filtered noise
-  const c = ac()
-  const t = c.currentTime
-  const o = c.createOscillator()
-  o.type = 'sine'
-  o.frequency.setValueAtTime(130, t)
-  o.frequency.exponentialRampToValueAtTime(38, t + 0.6)
-  o.connect(env(c, t, 0.9, 0.01, 0.65))
-  o.start(t)
-  o.stop(t + 0.7)
-
-  const n = c.createBufferSource()
-  n.buffer = noiseBuffer(c, 0.4)
-  const f = c.createBiquadFilter()
-  f.type = 'lowpass'
-  f.frequency.setValueAtTime(1600, t)
-  f.frequency.exponentialRampToValueAtTime(120, t + 0.35)
-  n.connect(f).connect(env(c, t, 0.5, 0.005, 0.35))
-  n.start(t)
-}
-
-function playAIRHORN() {
-  // detuned saw stack with a pitch rise, doot-doot-dooooot
-  const c = ac()
-  const t = c.currentTime
-  const hits = [
-    [0, 0.14],
-    [0.2, 0.14],
-    [0.4, 0.55],
-  ]
-  for (const [off, dur] of hits) {
-    const g = env(c, t + off, 0.28, 0.01, dur)
-    for (const det of [-15, 0, 15]) {
-      const o = c.createOscillator()
-      o.type = 'sawtooth'
-      const base = 415 * Math.pow(2, det / 1200)
-      o.frequency.setValueAtTime(base, t + off)
-      o.frequency.linearRampToValueAtTime(base * 1.14, t + off + dur)
-      o.connect(g)
-      o.start(t + off)
-      o.stop(t + off + dur + 0.05)
-    }
-  }
-}
-
-function playWOMP() {
-  // descending square through a closing lowpass — sad dubstep womp
-  const c = ac()
-  const t = c.currentTime
-  const o = c.createOscillator()
-  o.type = 'square'
-  o.frequency.setValueAtTime(220, t)
-  o.frequency.exponentialRampToValueAtTime(55, t + 0.5)
-  const f = c.createBiquadFilter()
-  f.type = 'lowpass'
-  f.Q.value = 8
-  f.frequency.setValueAtTime(1400, t)
-  f.frequency.exponentialRampToValueAtTime(120, t + 0.5)
-  o.connect(f).connect(env(c, t, 0.4, 0.02, 0.52))
-  o.start(t)
-  o.stop(t + 0.6)
-}
-
-const BUILTIN = [
-  { name: 'FAH', play: playFAH },
-  { name: 'BRUH', play: playBRUH },
-  { name: 'BOOM', play: playBOOM },
-  { name: 'AIRHORN', play: playAIRHORN },
-  { name: 'WOMP', play: playWOMP },
-]
-
 // component ------------------------------------------------------------------
 
 export default function Soundboard({ open, onClose }) {
-  const [extras, setExtras] = useState([])
+  const [sounds, setSounds] = useState([])
 
   useEffect(() => {
-    // optional drop-in sounds: public/sfx/manifest.json → [{name, file}]
+    // clips from public/sfx/manifest.json → [{name, file}]
     fetch('/sfx/manifest.json')
       .then((res) => (res.ok ? res.json() : []))
       .then((list) => {
-        if (Array.isArray(list)) setExtras(list.filter((e) => e && e.name && e.file))
+        if (Array.isArray(list)) setSounds(list.filter((e) => e && e.name && e.file))
       })
-      .catch(() => console.warn('[soundboard] no sfx manifest, built-ins only'))
+      .catch(() => console.warn('[soundboard] no sfx manifest'))
   }, [])
 
   if (!open) return null
@@ -166,26 +65,26 @@ export default function Soundboard({ open, onClose }) {
         </button>
       </div>
       <div className="sound-grid">
-        {BUILTIN.map((s) => (
-          <button key={s.name} className="btn sound-btn" onClick={s.play}>
-            {s.name}
-          </button>
-        ))}
-        {extras.map((s) => (
-          <button
-            key={s.file}
-            className="btn sound-btn"
-            onClick={() => new Audio(`/sfx/${s.file}`).play().catch((e) => console.warn('[soundboard]', e))}
-          >
-            {s.name}
-          </button>
-        ))}
+        {sounds.length === 0 ? (
+          <p className="settings-sub settings-sub-dim">
+            No clips — add .mp3 files to public/sfx/ and list them in manifest.json.
+          </p>
+        ) : (
+          sounds.map((s) => (
+            <button
+              key={s.file}
+              className="btn sound-btn"
+              onClick={() => new Audio(`/sfx/${s.file}`).play().catch((e) => console.warn('[soundboard]', e))}
+            >
+              {s.name}
+            </button>
+          ))
+        )}
       </div>
     </div>
   )
 }
 
-// RAMPAGE auto-fires FAH (see App.jsx). Exported here so the sound lives with
-// its siblings. Note: WebAudio unlocks on first user gesture — by demo time
-// someone has clicked Start session, so the auto-fire is audible.
+// RAMPAGE audio is chosen in Settings (see lib/rampageAudio.js). playFAH is the
+// "Beep" mode + the no-clips fallback, exported here so it lives with its patch.
 export { playFAH }
