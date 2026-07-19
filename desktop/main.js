@@ -4,10 +4,13 @@
 //
 // Run the dev servers first (npm run dev at the repo root), then: npm run desk
 
-const { app, BrowserWindow, screen, ipcMain } = require('electron')
+const { app, BrowserWindow, screen, ipcMain, session } = require('electron')
 const path = require('path')
+require('dotenv').config({ path: path.join(__dirname, '../.env') }) // repo-root .env, same as backend/src/config.js
+const { bindSmartSpectraIpc } = require('@smartspectra/node-sdk/main')
 
 const URL = process.env.MELLOW_URL || 'http://localhost:5173/?desktop=1'
+const PRESAGE_API_KEY = process.env.PRESAGE_API_KEY || ''
 
 let win = null
 let blobRect = null // reported by the renderer: {x, y, w, h} in window coords
@@ -33,6 +36,11 @@ function createWindow() {
     alwaysOnTop: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
+      // Modern Electron sandboxes preload scripts by default, which limits
+      // require() to a small built-in allowlist -- @smartspectra/node-sdk/
+      // preload needs full node_modules resolution to wire up its
+      // MessagePort bridge, so this app needs the unsandboxed preload.
+      sandbox: false,
     },
   })
 
@@ -43,11 +51,23 @@ function createWindow() {
   // start fully click-through; the cursor poller flips this near the blob
   win.setIgnoreMouseEvents(true, { forward: true })
 
+  // Real contactless vitals: SmartSpectra processes camera frames captured
+  // in the renderer (@smartspectra/node-sdk/renderer) and streams metrics
+  // back over this window's private IPC channel.
+  bindSmartSpectraIpc(win)
+
   win.loadURL(URL)
 
   win.webContents.on('did-fail-load', (_e, code, desc) => {
     console.error(`[desk] failed to load ${URL} (${code} ${desc})`)
     console.error('[desk] is the dev server running? -> npm run dev (repo root)')
+  })
+
+  // Electron GUI apps are otherwise console-blind from the terminal --
+  // surface renderer console output (including presageDeskVitals.js logs)
+  // here so `npm run desk` shows what the SDK is actually doing.
+  win.webContents.on('console-message', (_e, level, message) => {
+    console.log(`[renderer] ${message}`)
   })
 }
 
@@ -97,8 +117,20 @@ ipcMain.on('mellow:state', (_e, { state, calmMode } = {}) => {
 })
 
 ipcMain.on('mellow:quit', () => app.quit())
+// Renderer asks main for the key at runtime instead of it being bundled
+// into the (Vite-built, also-served-as-a-plain-webpage) frontend JS.
+ipcMain.handle('mellow:presage-key', () => PRESAGE_API_KEY)
 
 app.whenReady().then(() => {
+  // This window is focusable:false and click-through by design, so a native
+  // OS permission dialog for the camera would never get interacted with --
+  // grant it programmatically, but only to this app's own bundled page
+  // (never to arbitrary content a window might later load).
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+    const url = webContents.getURL() || ''
+    callback(permission === 'media' && url.startsWith('http://localhost:5173'))
+  })
+
   createWindow()
   startCursorPoller()
 })

@@ -67,6 +67,14 @@ app.get('/api/session/log', (req, res) => {
   res.json(sessionLog.getEvents());
 });
 
+// Contract 4 (CONTRACTS.md): hardware/presage-vitals/presage_sender.py posts
+// a real contactless reading here once per recorded clip.
+app.post('/api/vitals/presage', (req, res) => {
+  const { bpm, rr, hrv } = req.body || {};
+  vitals.ingestPresage({ bpm, rr, hrv });
+  res.json({ ok: true });
+});
+
 // Cross-session memory (Atlas, JSONL fallback): /api/history, /api/history/subjects
 history.mount(app);
 

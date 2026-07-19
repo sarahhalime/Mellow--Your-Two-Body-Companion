@@ -40,6 +40,12 @@ async function handleMessage(ws, raw) {
       else if (msg.action === 'end') stateMachine.endSession();
       break;
 
+    case 'presence':
+      if (msg.state === 'away' || msg.state === 'present') {
+        stateMachine.setPresence(msg.state === 'away');
+      }
+      break;
+
     case 'goal':
       stateMachine.setGoal(msg.text);
       break;

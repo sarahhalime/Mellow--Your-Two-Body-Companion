@@ -7,7 +7,15 @@
   "scripts": {
     "start": "electron ."
   },
+  "dependencies": {
+    "@smartspectra/node-sdk": "^3.2.1",
+    "dotenv": "^16.4.5"
+  },
   "devDependencies": {
     "electron": "^43.1.1"
+  },
+  "allowScripts": {
+    "koffi@2.16.2": true,
+    "protobufjs@7.6.5": true
   }
 }

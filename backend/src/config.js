@@ -21,6 +21,11 @@ export const STRESS_BPM = 85;           // in HEARTBEAT, bpm >= this...
 export const STRESS_HOLD_MS = 3000;     // ...held this long -> "breathe with me" prompt
 export const CALM_BPM = 75;             // in BREATHE, bpm < this -> back to MEDITATE
 export const SENSOR_STALE_MS = 3000;    // no sensor packet for 3s -> sensor offline, state freezes
+// Presage face-presence ("did you leave the desk") -- the frontend's
+// SmartSpectra hook already debounces kNoFaceFound over ~10s before it ever
+// sends {type:'presence', state:'away'}, so this is just a short backend-side
+// confirm (absorbs WS message reordering), not a second full wait.
+export const AWAY_RAMPAGE_MS = 2000;
 
 // ---- hardware ----
 export const MOCK_PICO = !!process.env.MOCK_PICO;
@@ -29,6 +34,12 @@ export const PICO_PORT = process.env.PICO_PORT || '';
 // ---- vitals ----
 export const VITALS_PROVIDER = process.env.VITALS_PROVIDER || 'mock'; // mock | manual | presage
 export const PRESAGE_API_KEY = process.env.PRESAGE_API_KEY || '';
+// hardware/presage-vitals/ posts a reading once per clip, but processing a
+// clip through the Presage API can genuinely take a few minutes (confirmed
+// live, not just cold-start) -- no reading within this window -> vitals
+// pill shows "presage (stale)". Kept generous so a normal gap between
+// readings doesn't flap the UI between online/stale.
+export const PRESAGE_STALE_MS = 6 * 60 * 1000;
 
 // ---- voice (ElevenLabs TTS) ----
 export const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY || '';

@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   TICK_MS, PEEK_MS, STARE_MS, RAMPAGE_MIN_MS,
-  STRESS_BPM, STRESS_HOLD_MS, CALM_BPM,
+  STRESS_BPM, STRESS_HOLD_MS, CALM_BPM, AWAY_RAMPAGE_MS,
 } from './config.js';
 import { current as sensorCurrent } from './sensorIngest.js';
 import * as pico from './picoSerial.js';
@@ -45,13 +45,18 @@ class StateMachine extends EventEmitter {
     this.bpm = 72;
     this.override = null;                                    // manual state or null
     // `goal` (additive): what the user declared they're working on this session.
-    this.session = { active: false, startedAt: null, phoneGrabs: 0, goal: '' };
+    this.session = {
+      active: false, startedAt: null, phoneGrabs: 0, goal: '',
+      away: false, awaySeconds: 0, awayCount: 0,
+    };
     this.breathing = false;   // user-started breathe (or accepted prompt)
     this.onBreak = false;     // pomodoro break: relax, phone use is allowed
     this.stress = false;      // "breathe with me" prompt condition met
     this.phoneSince = null;   // when the phone became continuously visible
     this.rampageStartedAt = 0;
     this.stressSince = null;
+    this.awaySince = null;         // when the current away period started (for awaySeconds)
+    this.awayRampageSince = null;  // short confirm timer before an away RAMPAGE
     // UI/desk preferences, synced to every connected window via the broadcast.
     // blobSize: 0.5 (small) .. 1 (medium). calmMode: how the desk overlay behaves
     // while you're focused (MEDITATE) — 'corner' companion or 'hidden' until needed.
@@ -61,19 +66,20 @@ class StateMachine extends EventEmitter {
     // demo-critical toggles (this bit us three times in one test session).
     this.prefs = { blobSize: 1, calmMode: 'corner', phoneStand: false, ...loadPrefs() };
     this.docked = null;        // true/false from the stand's ToF, null = unknown
-    this.absentSince = null;   // camera says nobody at the desk since when
     this.startBlockedAt = 0;   // last "place your phone first" refusal (for the UI)
   }
 
   start() {
     vitals.on('bpm', ({ bpm }) => this.onBpm(bpm));
     setInterval(() => this.tick(), TICK_MS);
-    // Low-rate bpm sampling into the journal so cross-session history has real
-    // vitals to aggregate (one line per 30s of session — negligible volume).
+    // Low-rate vitals sampling into the journal so cross-session history has
+    // real bpm/rr/hrv to aggregate (one line per 30s of session — negligible
+    // volume). `type: 'bpm'` matches what sessionSummary.js already parses;
+    // rr/hrv are additive fields it also picks up.
     setInterval(() => {
-      if (this.session.active && typeof this.bpm === 'number') {
-        sessionLog.add({ type: 'bpm', bpm: this.bpm });
-      }
+      if (!this.session.active || typeof this.bpm !== 'number') return;
+      const v = vitals.snapshot();
+      sessionLog.add({ type: 'bpm', bpm: this.bpm, rr: v.rr, hrv: v.hrv });
     }, 30000);
   }
 
@@ -114,19 +120,28 @@ class StateMachine extends EventEmitter {
     if (!this.session.active) return 'MEDITATE';
     if (this.breathing) return 'BREATHE';
 
+    // Left the desk (Presage face-presence — already debounced ~10s in the
+    // frontend hook before session.away ever flips true). Independent of the
+    // QNX phone sensor: give it a short confirm, then summon them back.
+    if (this.session.away) {
+      this.awayRampageSince = this.awayRampageSince ?? Date.now();
+      if (this.state === 'RAMPAGE' && Date.now() - this.rampageStartedAt < RAMPAGE_MIN_MS) {
+        return 'RAMPAGE';
+      }
+      if (Date.now() - this.awayRampageSince >= AWAY_RAMPAGE_MS) return 'RAMPAGE';
+      return this.state;
+    }
+    this.awayRampageSince = null;
+
     const sensor = sensorCurrent();
     const dockKnown = this.prefs.phoneStand && this.docked !== null;
     const undocked = this.prefs.phoneStand && this.docked === false;
     if (!sensor.online && !dockKnown) return this.state; // nothing sensing -> freeze
 
-    // Walked away mid-session (camera says nobody's there, no phone in frame):
-    // after 10s, rampage summons them back. Skips peek/stare — no audience.
-    if (sensor.online && !sensor.person && !sensor.phone && !undocked) {
-      this.absentSince = this.absentSince ?? Date.now();
-      if (Date.now() - this.absentSince > 10000) return 'RAMPAGE';
-    } else {
-      this.absentSince = null;
-    }
+    // Note: "walked away" is no longer driven by the QNX sensor's `person`
+    // flag — that's handled above by session.away (Presage face-presence,
+    // desk webcam). QNX's sensor.phone below is still authoritative for
+    // phone-in-frame detection.
 
     // A phone in the camera frame OR lifted off the stand — same crime.
     if ((sensor.online && sensor.phone) || undocked) {
@@ -158,8 +173,14 @@ class StateMachine extends EventEmitter {
 
     if (next === 'RAMPAGE') {
       this.rampageStartedAt = Date.now();
-      this.session.phoneGrabs += 1;
-      sessionLog.add({ type: 'phoneGrab', count: this.session.phoneGrabs });
+      // Away-triggered rampage is a distinct cause from a phone grab — keep
+      // the counters/journal separate so history can tell them apart later.
+      if (this.session.away) {
+        log('state', 'rampage: user is away from the desk');
+      } else {
+        this.session.phoneGrabs += 1;
+        sessionLog.add({ type: 'phoneGrab', count: this.session.phoneGrabs });
+      }
     }
     if (next !== 'HEARTBEAT') {
       this.stress = false;
@@ -196,9 +217,14 @@ class StateMachine extends EventEmitter {
       this.emit('change');
       return;
     }
-    this.session = { active: true, startedAt: Date.now(), phoneGrabs: 0, goal: '' };
+    this.session = {
+      active: true, startedAt: Date.now(), phoneGrabs: 0, goal: '',
+      away: false, awaySeconds: 0, awayCount: 0,
+    };
     this.breathing = false;
     this.phoneSince = null;
+    this.awaySince = null;
+    this.awayRampageSince = null;
     sessionLog.startSession(this.session.startedAt);
     log('state', 'session started');
     this.emit('change');
@@ -206,11 +232,46 @@ class StateMachine extends EventEmitter {
 
   endSession() {
     if (!this.session.active) return;
+    // Close out an open away period so awaySeconds is final before it's logged.
+    if (this.session.away && this.awaySince) {
+      const seconds = Math.round((Date.now() - this.awaySince) / 1000);
+      this.session.awaySeconds += seconds;
+      sessionLog.add({ type: 'presence', state: 'present', awaySeconds: seconds });
+    }
     sessionLog.endSession();
-    this.session = { ...this.session, active: false };
+    this.session = { ...this.session, active: false, away: false };
     this.breathing = false;
+    this.awaySince = null;
+    this.awayRampageSince = null;
     log('state', 'session ended');
     this.tick(); // drop back to MEDITATE immediately
+    this.emit('change');
+  }
+
+  /**
+   * Debounced Presage face-presence signal from the desk-mode SmartSpectra
+   * hook (kNoFaceFound, ~10s confirm on the frontend). Ignored outside an
+   * active session and de-duped against redundant/repeated signals.
+   */
+  setPresence(away) {
+    if (!this.session.active) return;
+    if (away === this.session.away) return;
+    if (away) {
+      this.session.away = true;
+      this.session.awayCount += 1;
+      this.awaySince = Date.now();
+      sessionLog.add({ type: 'presence', state: 'away' });
+      log('state', 'presence: user left the desk');
+    } else {
+      const seconds = this.awaySince ? Math.round((Date.now() - this.awaySince) / 1000) : 0;
+      this.session.away = false;
+      this.session.awaySeconds += seconds;
+      this.awaySince = null;
+      this.awayRampageSince = null;
+      sessionLog.add({ type: 'presence', state: 'present', awaySeconds: seconds });
+      log('state', `presence: user returned (away ${seconds}s)`);
+    }
+    this.tick();
     this.emit('change');
   }
 
@@ -284,13 +345,17 @@ class StateMachine extends EventEmitter {
       bpm: this.bpm,
       detections: sensorCurrent(),
       hardware: pico.status(),
-      vitals: { provider: vitals.provider, bpm: this.bpm },
+      vitals: vitals.snapshot(),
       session: {
         active: this.session.active,
         startedAt: this.session.startedAt,
         phoneGrabs: this.session.phoneGrabs,
         // Extra (additive): the declared focus-guard goal, '' when unset.
         goal: this.session.goal ?? '',
+        // Extra (additive): Presage face-presence accountability.
+        away: this.session.away,
+        awaySeconds: this.session.awaySeconds,
+        awayCount: this.session.awayCount,
       },
       override: this.override,
       // Extra: focus guard — what you're actually looking at right now.

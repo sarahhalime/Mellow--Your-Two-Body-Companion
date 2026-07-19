@@ -174,6 +174,18 @@ export default function Dashboard({ open, onClose, data }) {
               <Sparkline samples={sparkRef.current} />
             </div>
           </div>
+          {vitals?.provider === 'presage' && (
+            <div className="dash-stats dash-stats-2">
+              <div className="dash-stat">
+                <span className="dash-stat-value">{vitals.rr ?? '—'}</span>
+                <span className="dash-stat-label">breathing rpm</span>
+              </div>
+              <div className="dash-stat">
+                <span className="dash-stat-value">{vitals.hrv ?? '—'}</span>
+                <span className="dash-stat-label">hrv rmssd</span>
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="dash-section">
@@ -189,9 +201,18 @@ export default function Dashboard({ open, onClose, data }) {
             value={hw?.mock ? 'MOCK' : hw?.pico ? shortPort || 'connected' : 'offline'}
           />
           <HealthRow
-            tone={vitals ? (vitals.provider === 'mock' ? 'amber' : 'green') : 'red'}
+            tone={
+              !vitals ? 'red'
+                : vitals.provider === 'mock' ? 'amber'
+                : vitals.provider === 'presage' ? (vitals.online ? 'green' : 'amber')
+                : 'green'
+            }
             label="vitals"
-            value={vitals ? vitals.provider : 'offline'}
+            value={
+              !vitals ? 'offline'
+                : vitals.provider === 'presage' && !vitals.online ? 'presage (stale)'
+                : vitals.provider
+            }
           />
         </section>
 
